@@ -1,0 +1,35 @@
+import type { Finding } from '../../shared/api'
+
+export interface FindingItem {
+  id: number
+  f: Finding
+  sentAt: number | null
+  dismissed: boolean
+  fresh: boolean // arrived in the latest run
+}
+
+// One line, framed as a suggestion: this is typed into Claude's terminal, so no newlines or control characters.
+export function suggestionText(f: Finding): string {
+  const where = f.file ? (f.line !== null ? `${f.file}:${f.line}` : f.file) : ''
+  const loc = [f.severity, where || (f.line !== null ? `line ${f.line}` : '')]
+    .filter(Boolean)
+    .join(' ')
+  // eslint-disable-next-line no-control-regex
+  const one = (s: string) => s.replace(/[\x00-\x1f\x7f\s]+/g, ' ').trim()
+  return `A second reviewer noted something you may want to weigh. Use your judgment, and disagree if you think it is wrong. [${one(loc)}] ${one(f.text)}`
+}
+
+const same = (a: Finding, b: Finding) =>
+  a.file === b.file && a.line === b.line && a.text.trim() === b.text.trim()
+
+// Old items keep their state; findings not seen before are added and marked new.
+export function mergeFindings(old: FindingItem[], incoming: Finding[]): FindingItem[] {
+  let id = old.reduce((m, x) => Math.max(m, x.id), 0)
+  const kept = old.map((x) => ({ ...x, fresh: false }))
+  const added: FindingItem[] = []
+  for (const f of incoming) {
+    if (kept.some((x) => same(x.f, f)) || added.some((x) => same(x.f, f))) continue
+    added.push({ id: ++id, f, sentAt: null, dismissed: false, fresh: true })
+  }
+  return [...kept, ...added]
+}

@@ -1,0 +1,120 @@
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { homedir } from 'node:os'
+import { dirname, join } from 'node:path'
+import type { SavedSession, Settings } from '../shared/api'
+
+export const configDir = () =>
+  join(process.env['XDG_CONFIG_HOME'] || join(homedir(), '.config'), 'leight')
+export const dataDir = () =>
+  join(process.env['XDG_DATA_HOME'] || join(homedir(), '.local/share'), 'leight')
+
+export async function readJson<T>(file: string, fallback: T): Promise<T> {
+  try {
+    return JSON.parse(await readFile(file, 'utf8')) as T
+  } catch {
+    return fallback
+  }
+}
+
+// Temp file + rename so a crash never leaves half a file. Mode 0600: titles and paths are private.
+export async function writeJsonAtomic(file: string, data: unknown): Promise<void> {
+  await mkdir(dirname(file), { recursive: true, mode: 0o700 })
+  const tmp = `${file}.${process.pid}.tmp`
+  await writeFile(tmp, JSON.stringify(data, null, 2), { mode: 0o600 })
+  await rename(tmp, file)
+}
+
+// A model value ends up as a CLI argument: refuse anything that could read as a flag.
+const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/
+export function cleanSettings(s: Settings): Settings {
+  const polish = s?.polish === 'off' ? 'off' : 'auto'
+  const ok = (v: unknown) => typeof v === 'string' && (v === '' || MODEL.test(v))
+  if (!ok(s?.duelModel) || !ok(s?.reviewModel))
+    throw new Error('Model names use letters, digits and . _ : - only')
+  return { duelModel: s.duelModel, reviewModel: s.reviewModel, polish }
+}
+
+const settingsFile = (dir = configDir()) => join(dir, 'settings.json')
+const sessionsFile = (dir = configDir()) => join(dir, 'sessions.json')
+
+export async function getSettings(dir?: string): Promise<Settings> {
+  const s = await readJson<Partial<Settings>>(settingsFile(dir), {})
+  return {
+    duelModel: s.duelModel ?? '',
+    reviewModel: s.reviewModel ?? '',
+    polish: s.polish === 'off' ? 'off' : 'auto',
+  }
+}
+export const setSettings = (s: Settings, dir?: string) =>
+  writeJsonAtomic(settingsFile(dir), cleanSettings(s))
+
+export const getSaved = (dir?: string) => readJson<SavedSession[]>(sessionsFile(dir), [])
+export async function putSaved(s: SavedSession, dir?: string): Promise<void> {
+  const all = (await getSaved(dir)).filter((x) => x.id !== s.id)
+  await writeJsonAtomic(sessionsFile(dir), [s, ...all])
+}
+export async function removeSaved(id: string, dir?: string): Promise<void> {
+  await writeJsonAtomic(
+    sessionsFile(dir),
+    (await getSaved(dir)).filter((x) => x.id !== id),
+  )
+}
+
+// ---- skills started with a session ----
+const SKILL = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,80}$/
+export function cleanSkills(v: unknown): string[] {
+  if (!Array.isArray(v) || v.length > 30) throw new Error('Invalid argument')
+  const out = [...new Set(v)]
+  if (!out.every((x) => typeof x === 'string' && SKILL.test(x)))
+    throw new Error('Invalid skill name')
+  return out as string[]
+}
+const skillFile = (dir: string) => join(dir, 'skills.json')
+
+export async function getSkillDefaults(globalDir: string, projectDir: string) {
+  const read = async (dir: string) => {
+    const v = await readJson<unknown>(skillFile(dir), null)
+    try {
+      return v === null ? null : cleanSkills(v)
+    } catch {
+      return null
+    }
+  }
+  return { global: (await read(globalDir)) ?? [], project: await read(projectDir) }
+}
+
+export async function setSkillDefaults(dir: string, names: string[] | null): Promise<void> {
+  if (names === null) return void (await rm(skillFile(dir), { force: true }))
+  await writeJsonAtomic(skillFile(dir), cleanSkills(names))
+}
+
+// ---- standing instructions: text added to every session's system prompt ----
+const INSTR_MAX = 8000
+const instrFile = (dir: string) => join(dir, 'instructions.md')
+
+export async function getInstructions(dir: string): Promise<string> {
+  try {
+    return (await readFile(instrFile(dir), 'utf8')).slice(0, INSTR_MAX)
+  } catch {
+    return ''
+  }
+}
+
+export async function setInstructions(dir: string, text: string): Promise<void> {
+  if (typeof text !== 'string' || text.length > INSTR_MAX)
+    throw new Error(`Keep it under ${INSTR_MAX} characters`)
+  if (!text.trim()) return void (await rm(instrFile(dir), { force: true }))
+  await mkdir(dir, { recursive: true, mode: 0o700 })
+  const tmp = `${instrFile(dir)}.${process.pid}.tmp`
+  await writeFile(tmp, text, { mode: 0o600 })
+  await rename(tmp, instrFile(dir))
+}
+
+// Yours first, then the project's, as one block for --append-system-prompt.
+export async function combinedInstructions(globalDir: string, projectDir: string): Promise<string> {
+  const parts = [await getInstructions(globalDir), await getInstructions(projectDir)]
+  return parts
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .join('\n\n')
+}
