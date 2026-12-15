@@ -2,11 +2,11 @@
 
 Checked against Claude Code 2.1.321, using `claude --help` and the official docs (code.claude.com/docs: hooks, statusline, headless, cli-reference, sessions, worktrees, permission-modes, tools-reference, env-vars, settings, model-config, terminal-config).
 
-**Status of each claim.** "Docs" means the docs say so and nothing was run. "Local" means `--help` shows it. No `claude -p` run has been made yet, so every behavior below still has to be confirmed by a test in the milestone that uses it (listed at the end).
+**Status of each claim.** "Docs" means the docs say so and nothing was run. "Local" means `--help` shows it. What has since been confirmed by running the CLI is under "Verified by running"; what is still open is under "Still to confirm by hand", both at the end.
 
 ## 1. State detection (working, waiting, idle)
 
-Hooks can be passed per launch with `--settings <file-or-json>`, so the user's global config stays untouched (local help, docs). `--settings` ranks above user, project and local settings. The docs say hooks from different levels add up, but do not say so for `--settings` explicitly. Test it in M2.
+Hooks can be passed per launch with `--settings <file-or-json>`, so the user's global config stays untouched (local help, docs). `--settings` ranks above user, project and local settings. The docs say hooks from different levels add up, but do not say so for `--settings` explicitly. Still to confirm by hand (see the table at the end).
 
 | State                | Hook event                                                                         |
 | -------------------- | ---------------------------------------------------------------------------------- |
@@ -16,7 +16,7 @@ Hooks can be passed per launch with `--settings <file-or-json>`, so the user's g
 | idle (turn done)     | `Stop`, or `Notification` with `idle_prompt`                                       |
 
 - Every hook receives JSON on stdin: `session_id`, `transcript_path`, `cwd`, `permission_mode`, `hook_event_name`.
-- A command hook can write to a file or Unix socket, or use an `http` hook that POSTs the same JSON to a URL. Leight will use a small local socket or file, no network.
+- A command hook can write to a file or Unix socket, or use an `http` hook that POSTs the same JSON to a URL. Leight uses files: each hook writes a small JSON file into a private temp folder (the spool) that main watches. No network.
 - Hooks from `--settings` do not run with `--bare`. Leight must not pass `--bare` to interactive sessions.
 - Without `--bare`, `claude -p` runs hooks from a project's `.claude/settings.json` even in an untrusted folder. Project files are untrusted (SPEC §8), so headless runs need a plan for this (see "Risks").
 
@@ -36,7 +36,7 @@ Caveats:
 
 - With auto-compact on, `used_percentage` is relative to the auto-compact window, not the full window. The full-window figure is `total_input_tokens * 100 / context_window_size`. Pick one and label it.
 - Fields can be null before the first API response. The spec rule applies: hide the meter when unknown.
-- Whether `statusLine` can be set through `--settings` is not stated. Test in M2. If it cannot, context use is unavailable without editing user config, and the meter stays hidden.
+- Whether `statusLine` can be set through `--settings` is not stated. Still to confirm by hand. If it cannot, context use is unavailable without editing user config, and the meter stays hidden.
 - The status line stays blank until the user accepts the folder trust dialog.
 - Other sources (transcript JSONL, `/context`) are internal or approximate. Do not use them.
 
@@ -54,7 +54,7 @@ Caveats:
 
 ## 4. Headless runs
 
-`claude -p "<prompt>" --output-format json` prints one JSON object. Documented fields: `result`, `session_id`, `total_cost_usd`, `usage`, `modelUsage`, `structured_output` (with `--json-schema`). Not confirmed in the docs read: `is_error`, `num_turns`, `duration_ms`. Parse defensively.
+`claude -p "<prompt>" --output-format json` prints one JSON object. Documented fields: `result`, `session_id`, `total_cost_usd`, `usage`, `modelUsage`, `structured_output` (with `--json-schema`). `is_error`, `num_turns` and `duration_ms` are not in the docs but appear in real output (see "Verified by running"). Parse defensively.
 
 - `--json-schema '<schema>'` gives validated output in `structured_output`. Useful for second-opinion findings (severity, file, line, text). The field is missing if the run declined, so keep the plain-text fallback.
 - `--max-budget-usd <n>` caps spend (client-side estimate, can overshoot).
@@ -64,7 +64,7 @@ Caveats:
 
 ## 5. Read-only runs (second opinion)
 
-Strongest documented combination, to be tested in M7:
+Strongest documented combination (verified, see "Verified by running"):
 
 ```
 claude -p "<prompt>" --tools "Read,Grep,Glob" --disallowedTools "mcp__*" \

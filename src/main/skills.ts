@@ -26,7 +26,7 @@ async function projectSkills(root: string): Promise<string[]> {
 
 // An empty folder to run Claude in when no repository's own settings or hooks should apply.
 export async function neutralDir(): Promise<string> {
-  neutral ??= mkdtemp(join(tmpdir(), 'leight-neutral-'))
+  neutral ??= mkdtemp(join(tmpdir(), `leight-neutral-${process.pid}-`))
   return neutral
 }
 
