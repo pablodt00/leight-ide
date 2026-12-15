@@ -2,6 +2,7 @@ import { app, BrowserWindow, session } from 'electron'
 import { join } from 'node:path'
 import { contentSecurityPolicy } from './csp'
 import { registerIpc } from './ipc'
+import { fixPath } from './shellpath'
 
 const dev = !app.isPackaged
 
@@ -47,7 +48,8 @@ function createWindow(): void {
   else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
 }
 
-void app.whenReady().then(() => {
+// The PATH must be fixed before anything looks for claude or git.
+void Promise.all([app.whenReady(), fixPath()]).then(() => {
   session.defaultSession.webRequest.onHeadersReceived((details, done) => {
     done({
       responseHeaders: {
