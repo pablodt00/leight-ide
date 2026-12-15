@@ -1,5 +1,7 @@
 # Leight
 
+[![Download the latest .deb](https://img.shields.io/github/v/release/pablodt00/leight-ide?label=Download%20.deb&logo=linux&style=for-the-badge)](https://github.com/pablodt00/leight-ide/releases/latest)
+
 The light IDE for code agents. A small Linux desktop app that puts [Claude Code](https://claude.com/claude-code) in a terminal as the main screen, with a live diff of what it changed, a simple editor and Git tools.
 
 > Status: first version, untested by anyone but its author. Expect rough edges.
