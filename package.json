@@ -18,7 +18,7 @@
     "format": "prettier --check .",
     "test": "vitest run",
     "check": "npm run lint && npm run format && npm run typecheck && npm test && npm run build",
-    "postinstall": "electron-rebuild -f -w node-pty",
+    "postinstall": "install-electron && electron-rebuild -f -w node-pty",
     "test:e2e": "npm run build && playwright test",
     "dist": "npm run build && electron-builder --linux --publish never",
     "measure": "scripts/measure.sh"

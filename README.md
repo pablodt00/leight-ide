@@ -4,24 +4,27 @@ The light IDE for code agents. A small Linux desktop app that puts [Claude Code]
 
 > Status: first version, untested by anyone but its author. Expect rough edges.
 
-## Requirements
+## Download
 
-- Ubuntu 24.04 or another recent Linux
-- Node.js 22 or newer (to build from source)
-- `git`
-- `claude` (Claude Code), installed and signed in by you. Leight does not bundle it.
-
-## Develop
+Get the latest `.deb` from the [Releases page](https://github.com/pablodt00/leight-ide/releases/latest) and install it:
 
 ```sh
-npm ci
-npm run dev      # opens the app
-npm run check    # lint, format, typecheck, tests, build
-npm run test:e2e # opens the app with a fake claude
-npm run measure  # memory and CPU of the running app
+sudo apt install ./leight-ide_*_amd64.deb
 ```
 
-### First run on Ubuntu (sandbox)
+Then start Leight from your app menu, or run `leight-ide`. Each release also has a `SHA256SUMS` file to check the download.
+
+Leight needs `git` and `claude` (Claude Code), installed and signed in by you. Leight does not bundle it.
+
+## Run from source
+
+You need Ubuntu 24.04 or another recent Linux, Node.js 22 or newer, `git`, and the tools to build native modules (`sudo apt install build-essential python3`).
+
+```sh
+git clone https://github.com/pablodt00/leight-ide.git
+cd leight-ide
+npm ci
+```
 
 Electron's sandbox helper must be owned by root. Run this once, and again after every `npm ci` or Electron upgrade:
 
@@ -30,7 +33,15 @@ sudo chown root:root node_modules/electron/dist/chrome-sandbox
 sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 ```
 
-Leight never runs with `--no-sandbox`.
+Leight never runs with `--no-sandbox`. Then:
+
+```sh
+npm run dev      # opens the app
+npm run check    # lint, format, typecheck, tests, build
+npm run test:e2e # opens the app with a fake claude
+npm run measure  # memory and CPU of the running app
+npm run dist     # builds the .deb into release/
+```
 
 The product spec is in [docs/SPEC.md](docs/SPEC.md), the screens in `docs/design/`, and the verified Claude Code CLI behavior in [docs/AGENTS-CLI.md](docs/AGENTS-CLI.md).
 
@@ -41,10 +52,6 @@ The product spec is in [docs/SPEC.md](docs/SPEC.md), the screens in `docs/design
 - Second opinion and commit or PR text run `claude -p` with the write tools removed by CLI flags. See [docs/AGENTS-CLI.md](docs/AGENTS-CLI.md).
 - Open a folder that holds several repositories and choose "Work in all": Claude runs in that folder, Changes lists every repo with paths like `api/src/x.ts`, and a repository picker in the header sets which one Git and branches act on. The agent duel needs a single repository.
 - Rendering is in software to save memory. Set `LEIGHT_GPU=1` to turn hardware acceleration back on.
-
-## Install
-
-Releases carry a `.deb` and an AppImage. Prefer the `.deb`: it sets up Electron's sandbox helper. On Ubuntu 24.04 the AppImage cannot start its sandbox, because the system blocks unprivileged user namespaces. Leight never ships or uses `--no-sandbox`. Use the `.deb`, or install an AppArmor profile that allows the AppImage.
 
 ## Privacy
 
