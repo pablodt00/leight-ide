@@ -145,6 +145,8 @@ test('the editor shows a diff for a modified file in a nested folder, and marks 
   const { app, win } = await launch(home)
   await win.evaluate((d) => window.leight.project.openPath(d), repo)
   await win.reload()
+  // the shortcut listener is attached once the app has loaded the project
+  await expect(win.getByTitle('Switch branch')).toBeVisible()
   await win.keyboard.press('Control+2')
   // changed files are listed at the top of the tree and marked in it
   await expect(win.getByRole('heading', { name: /Changes \(1\)/ })).toBeVisible()
@@ -459,6 +461,8 @@ test('select all stages every file, and generated text is polished and cleaned',
   const { app, win } = await launch(home)
   await win.evaluate((d) => window.leight.project.openPath(d), repo)
   await win.reload()
+  // the shortcut listener is attached once the app has loaded the project
+  await expect(win.getByTitle('Switch branch')).toBeVisible()
   await win.keyboard.press('Control+3')
   await expect(win.getByText('0 of 3 selected')).toBeVisible()
   await win.getByRole('button', { name: 'Select all' }).click()

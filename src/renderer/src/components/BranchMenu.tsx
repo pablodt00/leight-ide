@@ -21,8 +21,6 @@ export function BranchMenu(props: { current: string }) {
 
   useEffect(() => {
     if (!open) return
-    setQ('')
-    setErr(null)
     window.leight.git.branches().then(
       (b) => setList(b.branches),
       (e) => setErr(errorText(e)),
@@ -72,7 +70,12 @@ export function BranchMenu(props: { current: string }) {
         aria-haspopup="dialog"
         aria-expanded={open}
         title="Switch branch"
-        onClick={() => setOpen(!open)}
+        onClick={() => {
+          // reset here, not in the effect: an effect can run after the first keystrokes and wipe them
+          setQ('')
+          setErr(null)
+          setOpen(!open)
+        }}
       >
         <Branch />
         {props.current}
