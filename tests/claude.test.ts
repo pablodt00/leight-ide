@@ -365,4 +365,30 @@ describe('store', () => {
     await removeSaved('1', d)
     expect(await getSaved(d)).toEqual([])
   })
+
+  it('keeps every save made at the same time, and leaves no temp file', async () => {
+    const d = dir()
+    const s = (id: string) => ({
+      id,
+      title: id,
+      agent: 'claude' as const,
+      root: '/r',
+      branch: 'b',
+      worktree: null,
+      savedAt: 1,
+      resumeCommand: `claude --resume ${id}`,
+    })
+    await Promise.all(['1', '2', '3', '4'].map((id) => putSaved(s(id), d)))
+    expect((await getSaved(d)).map((x) => x.id).sort()).toEqual(['1', '2', '3', '4'])
+    expect(readdirSync(d)).toEqual(['sessions.json'])
+  })
+
+  it('moves a damaged sessions.json aside instead of overwriting it', async () => {
+    const d = dir()
+    writeFileSync(join(d, 'sessions.json'), '[{"id": "1", "tit')
+    expect(await getSaved(d)).toEqual([])
+    const broken = readdirSync(d).filter((f) => f.startsWith('sessions.json.broken-'))
+    expect(broken).toHaveLength(1)
+    expect(readFileSync(join(d, broken[0]!), 'utf8')).toBe('[{"id": "1", "tit')
+  })
 })

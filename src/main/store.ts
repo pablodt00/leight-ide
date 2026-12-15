@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -19,9 +20,14 @@ export async function readJson<T>(file: string, fallback: T): Promise<T> {
 // Temp file + rename so a crash never leaves half a file. Mode 0600: titles and paths are private.
 export async function writeJsonAtomic(file: string, data: unknown): Promise<void> {
   await mkdir(dirname(file), { recursive: true, mode: 0o700 })
-  const tmp = `${file}.${process.pid}.tmp`
-  await writeFile(tmp, JSON.stringify(data, null, 2), { mode: 0o600 })
-  await rename(tmp, file)
+  const tmp = `${file}.${randomUUID()}.tmp` // unique: two writes never share a temp file
+  try {
+    await writeFile(tmp, JSON.stringify(data, null, 2), { mode: 0o600 })
+    await rename(tmp, file)
+  } catch (e) {
+    await rm(tmp, { force: true })
+    throw e
+  }
 }
 
 // A model value ends up as a CLI argument: refuse anything that could read as a flag.
@@ -48,17 +54,46 @@ export async function getSettings(dir?: string): Promise<Settings> {
 export const setSettings = (s: Settings, dir?: string) =>
   writeJsonAtomic(settingsFile(dir), cleanSettings(s))
 
-export const getSaved = (dir?: string) => readJson<SavedSession[]>(sessionsFile(dir), [])
-export async function putSaved(s: SavedSession, dir?: string): Promise<void> {
-  const all = (await getSaved(dir)).filter((x) => x.id !== s.id)
-  await writeJsonAtomic(sessionsFile(dir), [s, ...all])
+// A damaged sessions.json is moved aside, not overwritten by the next save, so nothing is lost.
+export async function getSaved(dir?: string): Promise<SavedSession[]> {
+  const file = sessionsFile(dir)
+  let text: string
+  try {
+    text = await readFile(file, 'utf8')
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []
+    throw e
+  }
+  try {
+    const v: unknown = JSON.parse(text)
+    if (Array.isArray(v)) return v as SavedSession[]
+  } catch {
+    /* fall through */
+  }
+  await rename(file, `${file}.broken-${Date.now()}`)
+  return []
 }
-export async function removeSaved(id: string, dir?: string): Promise<void> {
-  await writeJsonAtomic(
-    sessionsFile(dir),
-    (await getSaved(dir)).filter((x) => x.id !== id),
-  )
+
+// Read-modify-write, one at a time: two saves at once would otherwise drop one of them.
+let queue: Promise<unknown> = Promise.resolve()
+function serial(f: () => Promise<void>): Promise<void> {
+  const p = queue.then(f, f)
+  queue = p.catch(() => undefined)
+  return p
 }
+export const putSaved = (s: SavedSession, dir?: string) =>
+  serial(async () => {
+    const all = (await getSaved(dir)).filter((x) => x.id !== s.id)
+    await writeJsonAtomic(sessionsFile(dir), [s, ...all])
+  })
+export const removeSaved = (id: string, dir?: string) =>
+  serial(async () => {
+    const all = await getSaved(dir)
+    await writeJsonAtomic(
+      sessionsFile(dir),
+      all.filter((x) => x.id !== id),
+    )
+  })
 
 // ---- skills started with a session ----
 const SKILL = /^[A-Za-z0-9][A-Za-z0-9:._-]{0,80}$/

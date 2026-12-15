@@ -31,6 +31,7 @@ async function launch(
 ): Promise<{ app: ElectronApplication; win: Page }> {
   const app = await electron.launch({
     args: ['.'],
+    chromiumSandbox: true, // Playwright adds --no-sandbox otherwise, which Leight refuses
     env: {
       ...process.env,
       LEIGHT_CLAUDE_BIN: resolve('tests/fixtures/fake-claude.mjs'),

@@ -15,7 +15,7 @@ Out of scope: per-file accept/revert, plugins, LSP/autocomplete, debugger, other
 - Terminal: xterm.js + node-pty.
 - Editor and diff: CodeMirror 6 + `@codemirror/merge` (not Monaco: weight). Load it only when first opened.
 - Git: call the system `git` with `execFile` and argument arrays. No Git library, no shell strings.
-- Packaging: electron-builder, `.deb` first, AppImage second.
+- Packaging: electron-builder, `.deb` only. No AppImage: Ubuntu blocks Electron's sandbox there, and Leight never runs without it.
 - Licence: MIT.
 
 Preact and electron-vite are proposals; raise it in M0 if something simpler fits.
@@ -121,7 +121,15 @@ Set once: subscriptions (Claude, Codex, Both), duel opponent, second opinion rev
 
 ### 6.10 Status bar
 
-Context use: Claude from its status line data; Codex only if a reliable source exists. Hide the meter when unknown; never estimate.
+Context use: Claude from its status line data; Codex only if a reliable source exists. Hide the meter when unknown; never estimate. Account usage limits (5-hour and 7-day windows) show when the status line carries them.
+
+### 6.11 Added after the first version of this spec
+
+- **Workspaces:** a folder that holds several repositories can be opened as one project ("Work in all"). Claude runs in that folder, Changes lists every repo with paths like `api/src/x.ts`, and a picker in the header sets which repo Git and branches act on. The duel needs a single repository.
+- **Skills at session start:** New session has a skill picker. Chosen skills are sent as slash commands in front of the first prompt. Defaults are saved globally (`~/.config/leight/skills.json`) or per project.
+- **Standing instructions:** text added to every session's system prompt with `--append-system-prompt`, global and per project (`instructions.md` in the same folders), up to 8,000 characters.
+- **Polish generated text:** when a skill whose name contains "humanizer" is installed, generated commit and PR text is passed through it. Setting: Auto or Off.
+- **Duel, combine:** besides "Keep this one", a new session can read both sides' patches and combine them.
 
 ## 7. Performance budgets (targets, not yet measured)
 
@@ -135,6 +143,10 @@ Context use: Claude from its status line data; Codex only if a reliable source e
 - No telemetry and no network calls of its own.
 - Project files are untrusted: never execute anything from a repo, and disable Git hooks only where Leight's read operations would trigger repo-configured programs (check `core.fsmonitor`, external diff, textconv).
 - Do not store terminal output to disk by default.
+- The app refuses to start with `--no-sandbox`, denies every web permission request (camera, notifications, clipboard reads...), and allows one instance per config folder so two windows never write the same `sessions.json`.
+- A damaged `sessions.json` is moved aside (`sessions.json.broken-<time>`), never overwritten. Saves are serialized.
+- Temp folders carry the pid of the Leight that made them; at start, those of processes that are gone are removed.
+- Closing the window with unsaved editor tabs asks first.
 
 ## 9. Testing
 
@@ -142,8 +154,8 @@ Unit tests (Vitest) for Git parsing, path confinement, templates, secret scan, a
 
 ## 10. Packaging and release
 
-- `.deb` and AppImage built by GitHub Actions on `v*` tags, attached to a GitHub Release with checksums.
-- Test on a clean Ubuntu, Wayland and X11, and HiDPI. Ubuntu may block Electron's sandbox in AppImages: document it, and never ship `--no-sandbox`.
+- `.deb` built by GitHub Actions on `v*` tags, attached to a GitHub Release with `SHA256SUMS`. Pushing a tag to a release already made in the GitHub UI adds the files to it.
+- Test on a clean Ubuntu, Wayland and X11, and HiDPI. The `.deb` installs `chrome-sandbox` setuid root (`build/after-install.sh`), which is why there is no AppImage: Ubuntu blocks Electron's sandbox in AppImages, and Leight never ships `--no-sandbox`.
 - README: what it is, screenshot, install, requirements (git, claude), note that it is not affiliated with Anthropic or OpenAI.
 
 ## 11. Name

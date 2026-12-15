@@ -42,9 +42,6 @@ export function App() {
         e.returnValue = ''
       }
     }
-    // Main can ask which files are unsaved: webContents.executeJavaScript('window.__leightDirty()')
-    ;(window as unknown as { __leightDirty: () => string[] }).__leightDirty = () =>
-      dirtyTabs().map((t) => t.path)
     window.addEventListener('keydown', onKey)
     window.addEventListener('beforeunload', onUnload)
     return () => {
