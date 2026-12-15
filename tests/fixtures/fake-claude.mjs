@@ -54,7 +54,7 @@ if (args.includes('--version')) {
   const id = arg('--session-id') ?? arg('--resume')
   console.log(`fake claude ${id}`)
   console.log(`prompt: ${args.at(-1)}`)
-  send('1-prompt', { session_id: id, hook_event_name: 'UserPromptSubmit' })
+  send(`1-prompt-${id}`, { session_id: id, hook_event_name: 'UserPromptSubmit' })
   writeFileSync('result.txt', `written by ${id}\n`)
   writeFileSync(`file-${id.slice(0, 4)}.txt`, `only ${id}\n`)
   console.log(`args: ${args.join(' ')}`)
@@ -76,7 +76,7 @@ if (args.includes('--version')) {
             },
           },
     )
-    send('2-stop', { session_id: id, hook_event_name: 'Stop' })
+    send(`2-stop-${id}`, { session_id: id, hook_event_name: 'Stop' })
   }, 300)
   process.stdin.resume()
 }
