@@ -375,7 +375,8 @@ test('a duel combines chosen files from both sides', async () => {
   expect(readFileSync(join(repo, 'result.txt'), 'utf8')).toBe(`written by ${a!.id}\n`)
   expect(readFileSync(join(repo, `file-${b!.id.slice(0, 4)}.txt`), 'utf8')).toBe(`only ${b!.id}\n`)
   expect(existsSync(join(repo, `file-${a!.id.slice(0, 4)}.txt`))).toBe(false)
-  expect(existsSync(b!.worktree!)).toBe(false)
+  // Worktrees are removed one after the other, so B can still be going when A is gone.
+  await expect.poll(() => existsSync(b!.worktree!)).toBe(false)
   await app.close()
 })
 
