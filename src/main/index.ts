@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, session } from 'electron'
 import { join } from 'node:path'
 import { contentSecurityPolicy } from './csp'
 import { registerIpc } from './ipc'
+import { fixPath } from './shellpath'
 import { sweepStale } from './spool'
 
 const dev = !app.isPackaged
@@ -75,7 +76,8 @@ app.on('second-instance', () => {
   win?.focus()
 })
 
-void app.whenReady().then(() => {
+// The PATH must be fixed before anything looks for claude or git.
+void Promise.all([app.whenReady(), fixPath()]).then(() => {
   // The page needs no camera, notifications, clipboard reads or anything else that asks.
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, done) => done(false))
   session.defaultSession.setPermissionCheckHandler(() => false)
