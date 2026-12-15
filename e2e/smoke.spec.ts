@@ -329,9 +329,7 @@ test('closing a duel session from the rail discards the duel', async () => {
   await win.getByRole('dialog').getByRole('button', { name: 'Discard both' }).click()
   await expect(win.locator('.rail .s')).toHaveCount(0)
   expect(await win.evaluate(() => window.leight.sessions.list())).toEqual([])
-  expect(existsSync(a!.worktree!)).toBe(false)
-  expect(existsSync(b!.worktree!)).toBe(false)
-  expect(git(repo, 'branch', '--list', 'leight/*').trim()).toBe('')
+  await duelRemoved(repo, a!.worktree!, b!.worktree!)
   await app.close()
 })
 
@@ -342,6 +340,18 @@ async function duelDone(win: Page, duelId: string) {
       return [d.a.session.state, d.b.session.state, d.a.files.length, d.b.files.length].join()
     })
     .toBe('idle,idle,2,2')
+}
+
+// The UI updates as soon as the agents stop; their worktrees and branches go after that.
+async function duelRemoved(repo: string, ...worktrees: string[]) {
+  await expect
+    .poll(() =>
+      [
+        ...worktrees.filter((w) => existsSync(w)),
+        git(repo, 'branch', '--list', 'leight/*').trim(),
+      ].join(''),
+    )
+    .toBe('')
 }
 
 test('a duel combines chosen files from both sides', async () => {
@@ -371,12 +381,10 @@ test('a duel combines chosen files from both sides', async () => {
   await expect(win.locator('.duelfoot')).toContainText('1 file from A, 1 from B')
   await win.getByRole('button', { name: 'Apply chosen files' }).click()
   await win.getByRole('dialog').getByRole('button', { name: 'Apply chosen files' }).click()
-  await expect.poll(() => existsSync(a!.worktree!)).toBe(false)
+  await duelRemoved(repo, a!.worktree!, b!.worktree!)
   expect(readFileSync(join(repo, 'result.txt'), 'utf8')).toBe(`written by ${a!.id}\n`)
   expect(readFileSync(join(repo, `file-${b!.id.slice(0, 4)}.txt`), 'utf8')).toBe(`only ${b!.id}\n`)
   expect(existsSync(join(repo, `file-${a!.id.slice(0, 4)}.txt`))).toBe(false)
-  // Worktrees are removed one after the other, so B can still be going when A is gone.
-  await expect.poll(() => existsSync(b!.worktree!)).toBe(false)
   await app.close()
 })
 
@@ -402,8 +410,7 @@ test('Combine with Claude closes the duel and opens a normal chat with both resu
   expect(m!.duelId).toBeNull()
   expect(m!.cwd).toBe(repo)
   expect(m!.worktree).toBeNull()
-  expect(existsSync(a!.worktree!)).toBe(false)
-  expect(existsSync(b!.worktree!)).toBe(false)
+  await duelRemoved(repo, a!.worktree!, b!.worktree!)
   await expect
     .poll(() => win.evaluate((id) => window.leight.sessions.buffer(id), m!.id))
     .toContain('Two coding agents solved the same task')
