@@ -81,7 +81,11 @@ describe('skills', () => {
   it('lists what the CLI reports and puts chosen skills in front of the prompt', async () => {
     process.env['LEIGHT_CLAUDE_BIN'] = fake
     expect(await claude.listSkills(tmpdir())).toContain('ponytail:ponytail')
-    expect(claude.withSkills('do it', ['a:b', 'c'])).toBe('/a:b /c do it')
+    expect(claude.withSkills('do it', ['a:b'])).toBe('/a:b do it')
+    // Only the first leads: claude would run each leading /skill with the whole prompt again.
+    expect(claude.withSkills('do it', ['a:b', 'c', 'd'])).toBe(
+      '/a:b do it\n\nAlso use these skills: /c /d',
+    )
     expect(claude.withSkills('do it', [])).toBe('do it')
   })
   it('merges project skills by name, drops noise, and validates saved names', async () => {
@@ -277,6 +281,13 @@ describe('launch', () => {
     expect(settings.hooks.PreToolUse[0].matcher).toBe('AskUserQuestion')
     expect(spec.env).toEqual({ LEIGHT_SPOOL: '/x' })
     expect(claude.resume({ id: 'abc', spool: '/x' }).args.slice(0, 2)).toEqual(['--resume', 'abc'])
+    // A resumed session gets the standing instructions again: they are not saved with it.
+    expect(claude.resume({ id: 'abc', spool: '/x' }).args).not.toContain('--append-system-prompt')
+    const r = claude.resume({ id: 'abc', spool: '/x', instructions: 'Rule.' }).args
+    expect(r.slice(r.indexOf('--append-system-prompt'))).toEqual([
+      '--append-system-prompt',
+      'Rule.',
+    ])
     expect(claude.resumeCommand('abc')).toBe('claude --resume abc')
   })
 })

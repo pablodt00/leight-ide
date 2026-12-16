@@ -174,11 +174,15 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
     emit(l)
   }
 
+  // Standing instructions, read fresh for each start and resume.
+  const instructionsFor = (root: string) =>
+    combinedInstructions(configDir(), projectDir(configDir(), root))
+
   // Claude was closed by hand (or crashed): start it again in the same place, resuming the conversation.
   async function restart(id: string): Promise<void> {
     const l = get(id)
     if (l.s.state !== 'exited') throw new Error('Claude is still running in this session')
-    await startPty(l, claude.resume({ id, spool }))
+    await startPty(l, claude.resume({ id, spool, instructions: await instructionsFor(l.s.root) }))
     l.finishedAt = null
     l.s.state = 'idle'
     emit(l)
@@ -193,7 +197,7 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
     model?: string,
   ) {
     const s: Session = { ...o, state: 'working', context: null, startedAt: Date.now() }
-    const instructions = await combinedInstructions(configDir(), projectDir(configDir(), o.root))
+    const instructions = await instructionsFor(o.root)
     await spawn(
       s,
       claude.start({
@@ -333,7 +337,8 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
       duelId: null,
       side: null,
     }
-    await spawn(s, claude.resume({ id: s.id, spool }), '', true)
+    const instructions = await instructionsFor(s.root)
+    await spawn(s, claude.resume({ id: s.id, spool, instructions }), '', true)
     return s
   }
 
@@ -489,7 +494,7 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
       duelId: null,
       side: null,
     }
-    const instructions = await combinedInstructions(configDir(), projectDir(configDir(), d.root))
+    const instructions = await instructionsFor(d.root)
     try {
       await spawn(
         s,
