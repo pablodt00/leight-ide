@@ -126,7 +126,7 @@ Context use: Claude from its status line data; Codex only if a reliable source e
 ### 6.11 Added after the first version of this spec
 
 - **Workspaces:** a folder that holds several repositories can be opened as one project ("Work in all"). Claude runs in that folder, Changes lists every repo with paths like `api/src/x.ts`, and a picker in the header sets which repo Git and branches act on. The duel needs a single repository.
-- **Skills at session start:** New session has a skill picker. Chosen skills are sent as slash commands in front of the first prompt. Defaults are saved globally (`~/.config/leight/skills.json`) or per project.
+- **Skills at session start:** New session has a skill picker. The first chosen skill is sent as a slash command in front of the first prompt; the others are named after it (claude runs every leading slash command with the whole prompt, which sent it once per skill). Defaults are saved globally (`~/.config/leight/skills.json`) or per project.
 - **Standing instructions:** text added to every session's system prompt with `--append-system-prompt`, global and per project (`instructions.md` in the same folders), up to 8,000 characters.
 - **Polish generated text:** when a skill whose name contains "humanizer" is installed, generated commit and PR text is passed through it. Setting: Auto or Off.
 - **Duel, combine:** besides "Keep this one", a new session can read both sides' patches and combine them.

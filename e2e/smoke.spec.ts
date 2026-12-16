@@ -204,7 +204,10 @@ test('the skill picker adds skills in front of the prompt and saves defaults', a
   const [s] = await win.evaluate(() => window.leight.sessions.list())
   await expect
     .poll(() => win.evaluate((id) => window.leight.sessions.buffer(id), s!.id))
-    .toContain('/ponytail:ponytail /humanizer:humanizer hello there')
+    .toContain('/ponytail:ponytail hello there')
+  expect(await win.evaluate((id) => window.leight.sessions.buffer(id), s!.id)).toContain(
+    'Also use these skills: /humanizer:humanizer',
+  )
 
   // After a reload the saved project list is pre-selected again.
   await win.reload()

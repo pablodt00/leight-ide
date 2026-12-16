@@ -62,6 +62,12 @@ describe('templates', () => {
     expect((await loadFormat('pr', proj, glob)).text).toBe('MINE') // but my per-project one wins
   })
 
+  it('uses my global PR format when the repo has no template', async () => {
+    const proj = tmp()
+    const glob = tmp()
+    await saveFormat('pr', 'global', proj, glob, 'MY GLOBAL')
+    expect(await loadFormat('pr', proj, glob)).toEqual({ text: 'MY GLOBAL', source: 'global' })
+  })
   it('caps the file size at 64 KB', async () => {
     const proj = tmp()
     put(proj, '.leight/pr.md', 'a'.repeat(200_000))

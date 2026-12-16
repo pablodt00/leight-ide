@@ -96,10 +96,17 @@ export function start(o: {
   }
 }
 
-export function resume(o: { id: string; spool: string }): LaunchSpec {
+// The system prompt is not part of the saved conversation, so the instructions are passed again.
+export function resume(o: { id: string; spool: string; instructions?: string }): LaunchSpec {
   return {
     file: bin(),
-    args: ['--resume', o.id, '--settings', JSON.stringify(launchSettings(o.id))],
+    args: [
+      '--resume',
+      o.id,
+      '--settings',
+      JSON.stringify(launchSettings(o.id)),
+      ...(o.instructions ? ['--append-system-prompt', o.instructions] : []),
+    ],
     env: { LEIGHT_SPOOL: o.spool },
   }
 }
@@ -390,10 +397,14 @@ export function listSkills(cwd: string): Promise<string[]> {
   })
 }
 
-// What the user types in front of the prompt. The first one runs as the command, the rest are named
-// in the same message, which is how Claude is told to use several skills at once.
-export const withSkills = (prompt: string, skills: string[]) =>
-  skills.length ? `${skills.map((s) => `/${s}`).join(' ')} ${prompt}` : prompt
+// The first skill runs as the command with the prompt as its input. The rest are named after the
+// prompt: claude runs every leading /skill as its own command, each with the whole prompt again.
+export function withSkills(prompt: string, skills: string[]): string {
+  const [first, ...rest] = skills
+  if (!first) return prompt
+  const also = rest.length ? `\n\nAlso use these skills: ${rest.map((s) => `/${s}`).join(' ')}` : ''
+  return `/${first} ${prompt}${also}`
+}
 
 // Sent to a fresh session that combines the two results of an agent duel. Short on purpose: it is a
 // command-line argument, so the changes are read by Claude itself from two patch files.
