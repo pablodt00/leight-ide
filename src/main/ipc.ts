@@ -261,6 +261,8 @@ export function registerIpc(win: BrowserWindow) {
       { cwd: t.dir, tools: '', model: settings.reviewModel },
     )
     let text = r.text.replace(/^```\w*\n|\n```$/g, '').trim()
+    // An empty answer is a failure to show, never something to polish or put in the box.
+    if (!text) throw new Error('Claude returned no text. Try again.')
     let via: string | undefined
     // Rewrite it with a humanizer skill when one is installed. A failure here keeps the first text.
     const skill =
@@ -278,7 +280,7 @@ export function registerIpc(win: BrowserWindow) {
           timeoutMs: 45_000,
         })
         const polished = out.text.replace(/^```\w*\n|\n```$/g, '').trim()
-        if (polished) {
+        if (claude.acceptPolish(text, polished)) {
           text = polished
           via = `/${skill}`
         }

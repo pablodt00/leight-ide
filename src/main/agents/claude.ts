@@ -450,6 +450,18 @@ export function findHumanizer(skills: string[]): string | null {
 export const polishPrompt = (skill: string, kind: 'commit' | 'pr', text: string) =>
   `/${skill} Rewrite this ${kind === 'commit' ? 'git commit message' : 'pull request description'} so it reads like a person wrote it. Keep every fact. Keep the structure exactly: the same headings, checklist items and the subject line format. Add nothing. Return only the final text, with no preface and no code fences.\n\n${text}`
 
+// A polish run can answer with a question or a complaint ("paste the text first") instead of a
+// rewrite. A rewrite keeps the size and the headings of the original; anything else is rejected.
+export function acceptPolish(original: string, polished: string): boolean {
+  const heads = (t: string) => t.split('\n').filter((l) => /^#{1,6}\s/.test(l)).length
+  return (
+    polished.length > 0 &&
+    polished.length >= original.length * 0.5 &&
+    polished.length <= original.length * 2 &&
+    heads(polished) === heads(original)
+  )
+}
+
 // Attribution lines the agent likes to add. Only lines that say a tool made the change are removed,
 // so a message that merely talks about Claude is left alone.
 const MARKS = [
