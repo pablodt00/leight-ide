@@ -121,7 +121,14 @@ describe('skills', () => {
 })
 
 describe('standing instructions', () => {
-  it('go in the system prompt, not in the visible prompt, and are stored privately', async () => {
+  it('close the first prompt, after the skills', () => {
+    expect(claude.withInstructions('do it', 'No commits.')).toBe('do it\n\nNo commits.')
+    expect(claude.withInstructions('do it', '')).toBe('do it')
+    expect(claude.withInstructions(claude.withSkills('do it', ['a:b', 'c']), 'No commits.')).toBe(
+      '/a:b do it\n\nAlso use these skills: /c\n\nNo commits.',
+    )
+  })
+  it('go in the system prompt too, and are stored privately', async () => {
     const spec = claude.start({
       id: 'abc',
       prompt: 'do it',
@@ -290,13 +297,20 @@ describe('launch', () => {
     expect(settings.hooks.PreToolUse[0].matcher).toBe('AskUserQuestion')
     expect(spec.env).toEqual({ LEIGHT_SPOOL: '/x' })
     expect(claude.resume({ id: 'abc', spool: '/x' }).args.slice(0, 2)).toEqual(['--resume', 'abc'])
-    // A resumed session gets the standing instructions again: they are not saved with it.
+    // A resumed session gets today's standing instructions, not the ones it started with.
     expect(claude.resume({ id: 'abc', spool: '/x' }).args).not.toContain('--append-system-prompt')
-    const r = claude.resume({ id: 'abc', spool: '/x', instructions: 'Rule.' }).args
-    expect(r.slice(r.indexOf('--append-system-prompt'))).toEqual([
+    const r = claude.resume({ id: 'abc', spool: '/x', instructions: 'Rule.' }, '2.1.351').args
+    expect(r.slice(r.indexOf('--system-prompt-snapshot'))).toEqual([
+      '--system-prompt-snapshot',
+      'off',
       '--append-system-prompt',
       'Rule.',
     ])
+    // Releases before the snapshot do not know the flag; an unknown version gets the safe launch.
+    for (const v of ['2.1.252', null])
+      expect(claude.resume({ id: 'abc', spool: '/x' }, v).args).not.toContain(
+        '--system-prompt-snapshot',
+      )
     expect(claude.resumeCommand('abc')).toBe('claude --resume abc')
   })
 })
