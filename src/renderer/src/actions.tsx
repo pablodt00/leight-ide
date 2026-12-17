@@ -16,6 +16,7 @@ import {
   type State,
   type View,
 } from './store'
+import { prLink } from '../../shared/prlink'
 import { setCollapsed, type PanelId } from './panels'
 import { mergeFindings, suggestionText, type FindingItem } from './review'
 import type { NeedsConfirm, ReviewResult, Session } from '../../shared/api'
@@ -342,7 +343,7 @@ export const pull = () =>
 export const push = () =>
   busy('push', async () => {
     const out = await L().git.push()
-    set({ gitInfo: out.trim() || 'Pushed.' })
+    set({ gitInfo: out.trim() || 'Pushed.', prLink: prLink(out) })
     await refreshGit()
   })
 

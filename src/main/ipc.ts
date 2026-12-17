@@ -1,9 +1,10 @@
-import { BrowserWindow, clipboard, dialog, ipcMain } from 'electron'
+import { BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
 import { stat } from 'node:fs/promises'
 import { basename, isAbsolute, join } from 'node:path'
 import type { Project, Settings } from '../shared/api'
 import * as claude from './agents/claude'
 import * as git from './git'
+import { isPrLink } from '../shared/prlink'
 import { scanSecrets } from './secrets'
 import { createManager } from './sessions'
 import { findRepos } from './repos'
@@ -248,6 +249,11 @@ export function registerIpc(win: BrowserWindow) {
   h('git:commit', (m) => git.commit(gitDir(), str(m, 20_000)))
   h('git:pull', () => git.pull(gitDir()))
   h('git:push', () => git.push(gitDir()))
+  h('git:openPr', async (u) => {
+    const url = str(u, 500)
+    if (!isPrLink(url)) throw new Error('Not a GitHub pull request link')
+    await shell.openExternal(url)
+  })
   h('git:generate', async (kind, sid, confirm) => {
     const k = kindOf(kind)
     const t = target(sid)
