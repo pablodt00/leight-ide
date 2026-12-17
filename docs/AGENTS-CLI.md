@@ -50,7 +50,7 @@ Caveats:
 - Transcripts live in `~/.claude/projects/<cwd-with-non-alphanumerics-as--->/<id>.jsonl`. The format is internal. Leight never parses it.
 - `--name <name>` sets a display name. `--fork-session` gives a new id on resume.
 - Two processes resuming one session write to the same transcript and can lose messages. Leight must block a second resume of a running session, or fork.
-- Resume does not restore `--settings`, `--tools`, `--add-dir` or MCP config. Pass them again.
+- Resume does not restore `--settings`, `--tools`, `--add-dir` or MCP config. Pass them again. It does replay the recorded system prompt, see "Verified by running (2.1.351)".
 
 ## 4. Headless runs
 
@@ -111,6 +111,13 @@ claude -p "<prompt>" --tools "Read,Grep,Glob" --disallowedTools "mcp__*" \
 - `--json-schema` fills `structured_output` with the object. `result` then holds the same JSON as text.
 - `--tools ""` works for text-only runs (commit and PR text).
 - Hooks, `statusLine` through `--settings`, `--session-id` and the PTY flow: exercised with a fake CLI only (tests and the Playwright test), not with the real interactive Claude. Confirm by hand on a throwaway repo: the state dot should go waiting on a permission prompt, and the context meter should appear after the first reply.
+
+## Verified by running (Claude Code 2.1.351)
+
+Run in a PTY against a local stand-in for the API (`ANTHROPIC_BASE_URL`), reading the request bodies the CLI sent.
+
+- `--append-system-prompt <text>` in an interactive session: the text is the last part of the `system` field of the first request. Text starting with `-` (a bullet list) is taken as the value, not as a flag.
+- `--system-prompt-snapshot` (default `on`, added in 2.1.257): the system prompt is recorded on the first request and replayed on every later request and on `--resume`. A `--resume` with a different `--append-system-prompt` still sends the old text. With `--system-prompt-snapshot off` the resumed request carries the new text. Leight passes `off` on resume when the CLI is 2.1.257 or newer.
 
 ## Still to confirm by hand
 

@@ -96,8 +96,16 @@ export function start(o: {
   }
 }
 
-// The system prompt is not part of the saved conversation, so the instructions are passed again.
-export function resume(o: { id: string; spool: string; instructions?: string }): LaunchSpec {
+// From this release Claude records the system prompt on a conversation's first request and replays
+// that record on resume, ignoring a new --append-system-prompt (checked by running it).
+export const SNAPSHOT_MIN = '2.1.257'
+
+// Resume with today's standing instructions, not the ones the session started with: snapshot off
+// makes Claude build the system prompt again. Older releases have no snapshot and no such flag.
+export function resume(
+  o: { id: string; spool: string; instructions?: string },
+  version = knownVersion,
+): LaunchSpec {
   return {
     file: bin(),
     args: [
@@ -105,6 +113,7 @@ export function resume(o: { id: string; spool: string; instructions?: string }):
       o.id,
       '--settings',
       JSON.stringify(launchSettings(o.id)),
+      ...(atLeast(version, SNAPSHOT_MIN) ? ['--system-prompt-snapshot', 'off'] : []),
       ...(o.instructions ? ['--append-system-prompt', o.instructions] : []),
     ],
     env: { LEIGHT_SPOOL: o.spool },
