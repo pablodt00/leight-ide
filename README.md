@@ -53,7 +53,7 @@ The product spec is in [docs/SPEC.md](docs/SPEC.md), the screens in `docs/design
 - A second session in the same repo, and each side of an agent duel, runs in its own Git worktree under `~/.local/share/leight/worktrees`. Closing a session never deletes its worktree.
 - Second opinion and commit or PR text run `claude -p` with the write tools removed by CLI flags. See [docs/AGENTS-CLI.md](docs/AGENTS-CLI.md).
 - Open a folder that holds several repositories and choose "Work in all": Claude runs in that folder, Changes lists every repo with paths like `api/src/x.ts`, and a repository picker in the header sets which one Git and branches act on. The agent duel needs a single repository.
-- New session can start with skills (sent as slash commands before your prompt), and Settings has standing instructions added to every session's system prompt, globally or per project.
+- New session can start with skills (sent as slash commands before your prompt), and Settings has standing instructions added to every session's system prompt and first prompt, globally or per project.
 - Generated commit and PR text is passed through a "humanizer" skill if you have one installed (Settings, Polish generated text).
 - One Leight window at a time. Closing it with unsaved editor tabs asks first. The `.deb` sets up Electron's sandbox helper; Leight refuses to start with `--no-sandbox`.
 - Rendering is in software to save memory. Set `LEIGHT_GPU=1` to turn hardware acceleration back on.

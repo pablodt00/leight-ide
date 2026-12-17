@@ -206,8 +206,9 @@ export function SettingsView() {
             <div class="grow">
               <b>Always include in prompts</b>
               <div class="muted">
-                Added to every session's instructions to Claude, so you do not have to repeat it.
-                Kept in Leight's config folder, never in the repository.
+                Added to the start of every session's first prompt and to its instructions to
+                Claude, so you do not have to repeat it. Kept in Leight's config folder, never in
+                the repository.
               </div>
             </div>
             <Toggle

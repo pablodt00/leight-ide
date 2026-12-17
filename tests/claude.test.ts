@@ -112,7 +112,14 @@ describe('skills', () => {
 })
 
 describe('standing instructions', () => {
-  it('go in the system prompt, not in the visible prompt, and are stored privately', async () => {
+  it('lead the first prompt, after a skill command', () => {
+    expect(claude.withInstructions('do it', 'No commits.')).toBe('No commits.\n\ndo it')
+    expect(claude.withInstructions('do it', '')).toBe('do it')
+    expect(claude.withSkills(claude.withInstructions('do it', 'No commits.'), ['a:b'])).toBe(
+      '/a:b No commits.\n\ndo it',
+    )
+  })
+  it('go in the system prompt too, and are stored privately', async () => {
     const spec = claude.start({
       id: 'abc',
       prompt: 'do it',

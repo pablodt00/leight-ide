@@ -412,6 +412,10 @@ export function listSkills(cwd: string): Promise<string[]> {
 
 // The first skill runs as the command with the prompt as its input. The rest are named after the
 // prompt: claude runs every leading /skill as its own command, each with the whole prompt again.
+// The standing instructions also lead the first prompt: Claude weighs a prompt more than its system prompt.
+export const withInstructions = (prompt: string, instructions: string) =>
+  instructions ? `${instructions}\n\n${prompt}` : prompt
+
 export function withSkills(prompt: string, skills: string[]): string {
   const [first, ...rest] = skills
   if (!first) return prompt
