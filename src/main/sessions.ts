@@ -202,7 +202,7 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
       s,
       claude.start({
         id: s.id,
-        prompt: claude.withSkills(claude.withInstructions(prompt, instructions), skills),
+        prompt: claude.withInstructions(claude.withSkills(prompt, skills), instructions),
         spool,
         model,
         instructions,
@@ -500,7 +500,7 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
         s,
         claude.start({
           id: s.id,
-          prompt: claude.withSkills(claude.withInstructions(prompt, instructions), d.skills),
+          prompt: claude.withInstructions(claude.withSkills(prompt, d.skills), instructions),
           spool,
           addDirs: [dir],
           instructions,
