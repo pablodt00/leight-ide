@@ -68,6 +68,12 @@ describe('templates', () => {
     await saveFormat('pr', 'global', proj, glob, 'MY GLOBAL')
     expect(await loadFormat('pr', proj, glob)).toEqual({ text: 'MY GLOBAL', source: 'global' })
   })
+  it('reads and saves the global format with no project open', async () => {
+    const glob = tmp()
+    expect(await formatForEditing('pr', 'global', '', glob)).toBe(defaultFormat('pr'))
+    await saveFormat('pr', 'global', '', glob, 'G')
+    expect(await formatForEditing('pr', 'global', '', glob)).toBe('G')
+  })
   it('caps the file size at 64 KB', async () => {
     const proj = tmp()
     put(proj, '.leight/pr.md', 'a'.repeat(200_000))

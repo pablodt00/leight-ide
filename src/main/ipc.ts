@@ -286,12 +286,16 @@ export function registerIpc(win: BrowserWindow) {
     }
     return { text: claude.stripAgentMarks(text), ...(via && { via }) }
   })
-  h('git:getFormat', (kind, scope) =>
-    formatForEditing(kindOf(kind), scopeOf(scope), gitDir(), configDir()),
-  )
-  h('git:saveFormat', (kind, scope, text) =>
-    saveFormat(kindOf(kind), scopeOf(scope), gitDir(), configDir(), str(text, 65_536)),
-  )
+  // The global format needs no project, so Settings works before one is open.
+  const fmtRoot = (scope: 'global' | 'project') => (scope === 'global' ? '' : gitDir())
+  h('git:getFormat', (kind, scope) => {
+    const sc = scopeOf(scope)
+    return formatForEditing(kindOf(kind), sc, fmtRoot(sc), configDir())
+  })
+  h('git:saveFormat', (kind, scope, text) => {
+    const sc = scopeOf(scope)
+    return saveFormat(kindOf(kind), sc, fmtRoot(sc), configDir(), str(text, 65_536))
+  })
   h(
     'git:formatSource',
     async (kind) => (await loadFormat(kindOf(kind), gitDir(), configDir())).source,
