@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { dirtyTabs, shallow, type State, type Tab } from '../src/renderer/src/store'
+import { dirtyTabs, firstOf, shallow, type State, type Tab } from '../src/renderer/src/store'
+import type { Session } from '../src/shared/api'
 import { prunePicks } from '../src/renderer/src/picks'
 import { fuzzyTop } from '../src/renderer/src/fuzzy'
 
@@ -31,4 +32,14 @@ it('finds the best files of a long list', () => {
   expect(fuzzyTop(files, lower, 'ipc', 3)[0]).toBe('src/main/ipc.ts')
   expect(fuzzyTop(files, lower, '', 50)).toHaveLength(50)
   expect(fuzzyTop(files, lower, 'zzzz', 50)).toEqual([])
+})
+
+it("picks a session of the open folder, never another folder's", () => {
+  const ss = [
+    { id: 'a', root: '/one' },
+    { id: 'b', root: '/two' },
+  ] as Session[]
+  expect(firstOf(ss, '/two')).toBe('b')
+  expect(firstOf(ss, '/three')).toBeNull()
+  expect(firstOf(ss, undefined)).toBeNull()
 })
