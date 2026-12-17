@@ -45,6 +45,12 @@ if (args.includes('--version')) {
         structured_output: { findings: [{ severity: 'high', file: 'a.ts', line: 3, text: 'bad' }] },
       }),
     )
+  } else if (process.env.FAKE_CLAUDE_MODE === 'split') {
+    // one multi-byte character cut in half across two writes, as a pipe may deliver it
+    const buf = Buffer.from(JSON.stringify({ result: 'añadido ✓' }) + '\n')
+    const cut = buf.indexOf(0xc3) + 1
+    process.stdout.write(buf.subarray(0, cut))
+    setTimeout(() => process.stdout.write(buf.subarray(cut)), 50)
   } else if (process.env.FAKE_CLAUDE_MODE === 'fail') {
     console.log(JSON.stringify({ is_error: true, result: 'boom' }))
   } else {

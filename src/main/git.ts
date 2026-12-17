@@ -176,7 +176,7 @@ async function inspect(
   const buf = await readFile(abs)
   const binary = buf.subarray(0, 8000).includes(0)
   let lines = 0
-  for (const b of buf) if (b === 10) lines++
+  for (let i = buf.indexOf(10); i !== -1; i = buf.indexOf(10, i + 1)) lines++
   if (buf.length > 0 && buf[buf.length - 1] !== 10) lines++
   return { size: st.size, binary, lines }
 }

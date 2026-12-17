@@ -324,6 +324,12 @@ describe('read-only headless', () => {
     expect(r.parsed).toBe(true)
     expect(r.findings[0]).toMatchObject({ severity: 'high', file: 'a.ts', line: 3 })
   })
+  it('keeps a character that arrives split across two chunks', async () => {
+    process.env['LEIGHT_CLAUDE_BIN'] = fake
+    process.env['FAKE_CLAUDE_MODE'] = 'split'
+    const r = await claude.runHeadless('x', { cwd: tmpdir(), tools: '', model: '' })
+    expect(r.text).toBe('añadido ✓')
+  })
   it('falls back to plain text when the output is not findings', () => {
     const r = claude.parseFindings({ text: 'Looks fine to me.', structured: undefined })
     expect(r).toEqual({ findings: [], raw: 'Looks fine to me.', parsed: false })
