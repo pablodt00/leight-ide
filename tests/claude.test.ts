@@ -11,7 +11,10 @@ import {
   combinedInstructions,
   getSaved,
   getSettings,
+  combinedAlwaysSkills,
+  getAlwaysSkills,
   getSkillDefaults,
+  setAlwaysSkills,
   putSaved,
   removeSaved,
   setInstructions,
@@ -108,6 +111,12 @@ describe('skills', () => {
     expect(await getSkillDefaults(d, p)).toEqual({ global: ['x'], project: ['y'] })
     await setSkillDefaults(p, null)
     expect((await getSkillDefaults(d, p)).project).toBeNull()
+    expect(await combinedAlwaysSkills(d, p)).toEqual([])
+    await setAlwaysSkills(d, ['a', 'b'])
+    await setAlwaysSkills(p, ['b', 'c'])
+    expect(await combinedAlwaysSkills(d, p)).toEqual(['a', 'b', 'c'])
+    await setAlwaysSkills(p, [])
+    expect(await getAlwaysSkills(p)).toEqual([])
   })
 })
 

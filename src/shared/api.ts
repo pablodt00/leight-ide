@@ -239,6 +239,9 @@ export interface LeightApi {
     // project's .claude skills and commands. Cached; force re-reads it (about a second, no model call).
     list(force: boolean): Promise<string[]>
     defaults(): Promise<{ global: string[]; project: string[] | null }>
+    // Always added to every new session, before the picked ones. Kept in Leight's config folder.
+    always(scope: 'global' | 'project'): Promise<string[]>
+    setAlways(scope: 'global' | 'project', names: string[]): Promise<void>
     // project: null removes the project's own list so the global one applies again
     setDefaults(scope: 'global' | 'project', names: string[] | null): Promise<void>
   }

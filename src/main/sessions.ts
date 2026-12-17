@@ -15,6 +15,7 @@ import * as claude from './agents/claude'
 import * as git from './git'
 import type { Pty } from './pty'
 import {
+  combinedAlwaysSkills,
   combinedInstructions,
   configDir,
   dataDir,
@@ -241,6 +242,13 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
         'Agent duel works in one repository at a time. Open a single repository to use it.',
       )
     const title = titleFrom(prompt)
+    // the always-included skills come first, so the first of them runs as the command
+    const skills = [
+      ...new Set([
+        ...(await combinedAlwaysSkills(configDir(), projectDir(configDir(), p.root))),
+        ...input.skills,
+      ]),
+    ]
     const common = { title, agent: 'claude' as const, root: p.root, baseCommit: commit }
 
     if (input.duel) {
@@ -252,7 +260,7 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
         root: p.root,
         baseCommit: commit,
         dirty,
-        skills: input.skills,
+        skills: skills,
       })
       const { duelModel } = await getSettings()
       const out: Session[] = []
@@ -266,7 +274,7 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
             await newSession(
               { ...common, id, cwd: w.path, branch: w.branch, worktree: w.path, duelId, side },
               prompt,
-              input.skills,
+              skills,
               side === 'b' ? duelModel : '',
             ),
           )
@@ -301,7 +309,7 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
             side: null,
           },
           prompt,
-          input.skills,
+          skills,
         ),
       ]
     }
@@ -309,7 +317,7 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
     const s = await newSession(
       { ...common, id, cwd: w.path, branch: w.branch, worktree: w.path, duelId: null, side: null },
       prompt,
-      input.skills,
+      skills,
     )
     watcher?.add([w.path])
     return [s]
