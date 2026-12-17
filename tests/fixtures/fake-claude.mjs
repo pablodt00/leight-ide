@@ -38,7 +38,9 @@ if (args.includes('--version')) {
     console.log(JSON.stringify({ result: `polished: ${text}\n\nGenerated with Claude Code` }))
     process.exit(0)
   }
-  if (process.env.FAKE_CLAUDE_MODE === 'structured') {
+  if (process.env.FAKE_CLAUDE_MODE === 'hang') {
+    setInterval(() => undefined, 1000) // never answers
+  } else if (process.env.FAKE_CLAUDE_MODE === 'structured') {
     console.log(
       JSON.stringify({
         result: '',

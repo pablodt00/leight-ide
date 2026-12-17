@@ -333,6 +333,26 @@ describe('read-only headless', () => {
     expect(r.parsed).toBe(true)
     expect(r.findings[0]).toMatchObject({ severity: 'high', file: 'a.ts', line: 3 })
   })
+  it('stops a CLI that never answers and says so', async () => {
+    process.env['LEIGHT_CLAUDE_BIN'] = fake
+    process.env['FAKE_CLAUDE_MODE'] = 'hang'
+    await expect(
+      claude.runHeadless('x', { cwd: tmpdir(), tools: '', model: '', timeoutMs: 300 }),
+    ).rejects.toThrow('stopped')
+  })
+  it('rejects a polish reply that is not a rewrite', () => {
+    const pr =
+      '## Summary\nSilence a pylint warning in the daemon test.\n\n## Checklist\n- [x] Tests'
+    expect(claude.acceptPolish(pr, pr.replace('Silence', 'Quiet'))).toBe(true)
+    expect(claude.acceptPolish(pr, '')).toBe(false)
+    expect(
+      claude.acceptPolish(
+        pr,
+        "There's no description in your message. Paste it and I'll rewrite it, " + 'x'.repeat(200),
+      ),
+    ).toBe(false)
+    expect(claude.acceptPolish(pr, 'Paste the description and I will rewrite it.')).toBe(false)
+  })
   it('keeps a character that arrives split across two chunks', async () => {
     process.env['LEIGHT_CLAUDE_BIN'] = fake
     process.env['FAKE_CLAUDE_MODE'] = 'split'
