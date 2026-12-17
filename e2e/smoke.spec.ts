@@ -253,6 +253,48 @@ test('closing or exiting a session leaves no ghost, and an exited one can restar
   await app.close()
 })
 
+test('opening another folder shows a new session there, not the one still running', async () => {
+  const { home, repo } = makeRepo()
+  const other = join(home, 'other')
+  execFileSync('git', ['init', '-q', '-b', 'main', other])
+  git(
+    other,
+    '-c',
+    'user.name=T',
+    '-c',
+    'user.email=t@example.com',
+    'commit',
+    '-q',
+    '--allow-empty',
+    '-m',
+    'init',
+  )
+  const { app, win } = await launch(home)
+  await win.evaluate((d) => window.leight.project.openPath(d), repo)
+  await win.evaluate(() =>
+    window.leight.sessions.create({ prompt: 'first folder', duel: false, skills: [] }),
+  )
+  await win.reload()
+  await expect(win.locator('.term-pane .head')).toContainText('first folder')
+
+  // The folder picker is a native dialog: answer it with the other repository.
+  await app.evaluate(({ dialog }, dir) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [dir] })
+  }, other)
+  await win.getByTitle('Open another folder').click()
+  await expect(win.locator('.proj-btn')).toContainText('other')
+  await expect(win.getByRole('heading', { name: 'New session' })).toBeVisible()
+
+  await win.getByLabel('First prompt').fill('second folder')
+  await win.getByRole('button', { name: /^Start/ }).click()
+  await expect(win.locator('.term-pane .head')).toContainText('second folder')
+  const roots = await win.evaluate(() =>
+    window.leight.sessions.list().then((l) => l.map((s) => s.root)),
+  )
+  expect(roots).toEqual([repo, other])
+  await app.close()
+})
+
 test('the duel header shows its title and the rail has one row for the duel', async () => {
   const { home, repo } = makeRepo()
   const { app, win } = await launch(home)

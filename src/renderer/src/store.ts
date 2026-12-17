@@ -216,7 +216,7 @@ export async function reconcileSessions(): Promise<void> {
   try {
     const sessions = await window.leight.sessions.list()
     const ok = sessions.some((x) => x.id === state.selectedId)
-    set({ sessions, selectedId: ok ? state.selectedId : (sessions[0]?.id ?? null) })
+    set({ sessions, selectedId: ok ? state.selectedId : firstOf(sessions, state.project?.root) })
   } catch {
     /* the list stays as it was; the next state event refreshes it */
   }
@@ -247,6 +247,10 @@ export function askConfirm(req: Omit<ConfirmReq, 'resolve'>): Promise<boolean> {
 export function secretsText(hits: SecretHit[]): string[] {
   return hits.map((h) => `Line ${h.line}: ${h.kind}`)
 }
+
+// Sessions of other folders keep running and stay in the rail, but are never picked for the open one.
+export const firstOf = (sessions: Session[], root: string | undefined): string | null =>
+  sessions.find((s) => s.root === root)?.id ?? null
 
 export const selectedSession = (s: State): Session | null =>
   s.sessions.find((x) => x.id === s.selectedId) ?? null
@@ -384,12 +388,8 @@ export async function enterProject(p: Project): Promise<void> {
   })
   try {
     const [sessions, settings] = await Promise.all([L.sessions.list(), L.settings.get()])
-    set({
-      sessions,
-      settings,
-      selectedId: sessions[0]?.id ?? null,
-      newSession: sessions.length === 0,
-    })
+    const selectedId = firstOf(sessions, p.root)
+    set({ sessions, settings, selectedId, newSession: selectedId === null })
   } catch (e) {
     fail('app', e)
   }
@@ -464,11 +464,8 @@ export async function init(): Promise<void> {
   L.sessions.onRemoved((id) => {
     const sessions = state.sessions.filter((s) => s.id !== id)
     const gone = state.selectedId === id
-    set({
-      sessions,
-      selectedId: gone ? (sessions[0]?.id ?? null) : state.selectedId,
-      newSession: gone && sessions.length === 0 ? true : state.newSession,
-    })
+    const selectedId = gone ? firstOf(sessions, state.project?.root) : state.selectedId
+    set({ sessions, selectedId, newSession: gone && selectedId === null ? true : state.newSession })
   })
   L.duel.onChanged((d) => set({ duels: { ...state.duels, [d.id]: d } }))
   L.limits.onChanged((limits) => set({ limits }))
