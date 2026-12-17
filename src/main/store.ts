@@ -140,9 +140,14 @@ export async function setInstructions(dir: string, text: string): Promise<void> 
     throw new Error(`Keep it under ${INSTR_MAX} characters`)
   if (!text.trim()) return void (await rm(instrFile(dir), { force: true }))
   await mkdir(dir, { recursive: true, mode: 0o700 })
-  const tmp = `${instrFile(dir)}.${process.pid}.tmp`
-  await writeFile(tmp, text, { mode: 0o600 })
-  await rename(tmp, instrFile(dir))
+  const tmp = `${instrFile(dir)}.${randomUUID()}.tmp` // two saves at once never share a temp file
+  try {
+    await writeFile(tmp, text, { mode: 0o600 })
+    await rename(tmp, instrFile(dir))
+  } catch (e) {
+    await rm(tmp, { force: true })
+    throw e
+  }
 }
 
 // Yours first, then the project's, as one block for --append-system-prompt.

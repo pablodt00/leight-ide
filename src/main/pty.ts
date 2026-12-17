@@ -43,7 +43,7 @@ export class Pty {
   buffer = () => this.chunks.join('')
   write = (d: string) => this.p.write(d)
   resize = (c: number, r: number) => {
-    if (c > 0 && r > 0) this.p.resize(c, r)
+    if (c > 0 && r > 0) this.p.resize(Math.min(c, 1000), Math.min(r, 1000))
   }
   kill = () => {
     try {

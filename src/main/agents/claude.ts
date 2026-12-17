@@ -246,6 +246,9 @@ export function runHeadless(
     let timedOut = false
     const timer = setTimeout(() => ((timedOut = true), child.kill('SIGKILL')), 5 * 60_000)
     const done = () => (clearTimeout(timer), running.delete(child))
+    // Decode as one stream: a character split across two chunks must not turn into "\ufffd\ufffd".
+    child.stdout.setEncoding('utf8')
+    child.stderr.setEncoding('utf8')
     child.stdout.on('data', (d) => (out += d))
     child.stderr.on('data', (d) => (err += d))
     // The CLI may exit (a rejected flag, no sign-in) before it reads the prompt: that is a failed run,
@@ -374,6 +377,7 @@ export function listSkills(cwd: string): Promise<string[]> {
       { cwd, stdio: ['ignore', 'pipe', 'pipe'] },
     )
     let out = ''
+    child.stdout.setEncoding('utf8')
     const timer = setTimeout(() => child.kill('SIGKILL'), 30_000)
     child.stdout.on('data', (d) => (out += d))
     child.on('error', (e) => (clearTimeout(timer), reject(e)))

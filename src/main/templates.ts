@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
-import { lstat, mkdir, open, readdir, realpath, rename, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, open, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
 
 type Kind = 'commit' | 'pr'
@@ -95,9 +95,14 @@ export async function saveFormat(
 ): Promise<void> {
   const file = formatPath(kind, scope, projectRoot, globalDir)
   await mkdir(dirname(file), { recursive: true })
-  const tmp = join(dirname(file), `.${kind}.md.${process.pid}.tmp`)
-  await writeFile(tmp, text)
-  await rename(tmp, file)
+  const tmp = join(dirname(file), `.${kind}.md.${randomUUID()}.tmp`) // never shared by two saves
+  try {
+    await writeFile(tmp, text)
+    await rename(tmp, file)
+  } catch (e) {
+    await rm(tmp, { force: true })
+    throw e
+  }
 }
 
 // What the editor shows for a scope: its own file, else what would be used today.

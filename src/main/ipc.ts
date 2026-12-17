@@ -111,7 +111,14 @@ export function registerIpc(win: BrowserWindow) {
     return { dir: s.cwd, base: mgr.base(s) }
   }
 
-  const h = (c: string, fn: (...a: any[]) => unknown) => ipcMain.handle(c, (_e, ...a) => fn(...a)) // eslint-disable-line @typescript-eslint/no-explicit-any
+  // Only this window's own page may call main (never a frame or another webContents).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const h = (c: string, fn: (...a: any[]) => unknown) =>
+    ipcMain.handle(c, (e, ...a) => {
+      if (e.sender !== win.webContents || e.senderFrame !== win.webContents.mainFrame)
+        throw new Error('Refused')
+      return fn(...a)
+    })
 
   h('limits:get', () => mgr.limits())
   h('app:detectClaude', () => claude.detect())
@@ -184,7 +191,10 @@ export function registerIpc(win: BrowserWindow) {
     ifLive(id, (p) => p.resize(Math.floor(Number(c)), Math.floor(Number(r)))),
   )
   // Typed into the terminal without Enter: the user reads it and submits.
-  h('sessions:sendText', (id, t) => mgr.pty(str(id)).write(oneLine(t)))
+  h('sessions:sendText', (id, t) => {
+    const text = oneLine(t)
+    ifLive(id, (p) => p.write(text))
+  })
   h('sessions:buffer', (id) => (mgr.has(str(id)) ? mgr.pty(str(id)).buffer() : ''))
   h('sessions:saved', () => getSaved())
   h('sessions:save', (id) => mgr.save(str(id)))
