@@ -29,6 +29,7 @@ export function GitView() {
       gitStatus: x.gitStatus,
       gitBusy: x.gitBusy,
       gitInfo: x.gitInfo,
+      prLink: x.prLink,
       gitError: x.errors.git,
       formatSource: x.formatSource,
       commitCollapsed: x.collapsed.commit,
@@ -94,11 +95,21 @@ export function GitView() {
             {s.gitInfo && !s.gitError && (
               <div class="banner info" role="status">
                 <span class="banner-text trunc">{s.gitInfo.split('\n')[0]}</span>
+                {s.prLink && (
+                  <button
+                    type="button"
+                    class="btn sm"
+                    title={s.prLink}
+                    onClick={() => void window.leight.git.openPr(s.prLink!)}
+                  >
+                    Open PR
+                  </button>
+                )}
                 <button
                   type="button"
                   class="icon-btn"
                   aria-label="Dismiss"
-                  onClick={() => set({ gitInfo: null })}
+                  onClick={() => set({ gitInfo: null, prLink: null })}
                 >
                   ×
                 </button>

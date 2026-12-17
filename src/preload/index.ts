@@ -56,6 +56,7 @@ const api = {
     commit: call('git:commit'),
     pull: call('git:pull'),
     push: call('git:push'),
+    openPr: call('git:openPr'),
     generate: call('git:generate'),
     getFormat: call('git:getFormat'),
     saveFormat: call('git:saveFormat'),

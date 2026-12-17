@@ -81,6 +81,7 @@ export interface State {
   prText: string
   gitBusy: '' | 'commit' | 'pull' | 'push' | 'genCommit' | 'genPr'
   gitInfo: string | null
+  prLink: string | null // from the last push
   formatSource: FormatSource
   collapsed: Record<PanelId, boolean>
 }
@@ -117,6 +118,7 @@ let state: State = {
   prText: '',
   gitBusy: '',
   gitInfo: null,
+  prLink: null,
   formatSource: 'default',
   collapsed: { rail: false, aside: false, tree: false, commit: false, ...loadPanels().collapsed },
 }
@@ -383,6 +385,7 @@ export async function enterProject(p: Project): Promise<void> {
     files: [],
     saved: [],
     gitInfo: null,
+    prLink: null,
     newSession: false,
     newPrompt: '',
   })

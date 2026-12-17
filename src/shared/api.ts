@@ -190,6 +190,7 @@ export interface LeightApi {
     commit(message: string): Promise<void> // commits what is staged
     pull(): Promise<string>
     push(): Promise<string> // never forced
+    openPr(url: string): Promise<void> // opens a github.com pull-request link in the browser
     generate(
       kind: 'commit' | 'pr',
       sessionId: string | null,
