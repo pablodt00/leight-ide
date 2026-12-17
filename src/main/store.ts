@@ -123,6 +123,32 @@ export async function setSkillDefaults(dir: string, names: string[] | null): Pro
   await writeJsonAtomic(skillFile(dir), cleanSkills(names))
 }
 
+// Skills added to every new session, on top of the ones picked for it. Global first, then the project's.
+const alwaysFile = (dir: string) => join(dir, 'always-skills.json')
+
+export async function getAlwaysSkills(dir: string): Promise<string[]> {
+  try {
+    return cleanSkills(await readJson<unknown>(alwaysFile(dir), []))
+  } catch {
+    return []
+  }
+}
+
+export async function setAlwaysSkills(dir: string, names: string[]): Promise<void> {
+  const clean = cleanSkills(names)
+  if (!clean.length) return void (await rm(alwaysFile(dir), { force: true }))
+  await writeJsonAtomic(alwaysFile(dir), clean)
+}
+
+export async function combinedAlwaysSkills(
+  globalDir: string,
+  projectDir: string,
+): Promise<string[]> {
+  return [
+    ...new Set([...(await getAlwaysSkills(globalDir)), ...(await getAlwaysSkills(projectDir))]),
+  ]
+}
+
 // ---- standing instructions: text added to every session's system prompt ----
 const INSTR_MAX = 8000
 const instrFile = (dir: string) => join(dir, 'instructions.md')

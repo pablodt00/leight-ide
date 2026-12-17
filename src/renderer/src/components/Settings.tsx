@@ -115,6 +115,21 @@ export function SettingsView() {
       live = false
     }
   }, [iScope])
+  // Always-included skills: shown as one line of names, saved as a list.
+  const [aLoaded, setALoaded] = useState<Partial<Record<Scope, string>>>({})
+  const [aDrafts, setADrafts] = useState<Partial<Record<Scope, string>>>({})
+  useEffect(() => {
+    if (iScope in aLoaded) return
+    let live = true
+    window.leight.skills.always(iScope).then(
+      (l) => live && setALoaded((x) => ({ ...x, [iScope]: l.join(' ') })),
+      (e) => live && setErr(errorText(e)),
+    )
+    return () => {
+      live = false
+    }
+  }, [iScope])
+  const aText = aDrafts[iScope] ?? aLoaded[iScope] ?? ''
   const iText = iDrafts[iScope] ?? iLoaded[iScope] ?? ''
   const tooLong = Object.values(iDrafts).some((t) => t.length > INSTR_MAX)
   const key = `${kind}:${scope}`
@@ -152,6 +167,12 @@ export function SettingsView() {
         if (cur) set({ instructions: { ...cur, [sc]: t } })
       }
       setIDrafts(() => ({}))
+      for (const [sc, t] of Object.entries(aDrafts) as Array<[Scope, string]>) {
+        if (t === aLoaded[sc]) continue
+        await window.leight.skills.setAlways(sc, t.split(/[\s,]+/).filter(Boolean))
+        setALoaded((l) => ({ ...l, [sc]: t }))
+      }
+      setADrafts({})
       void refreshFormatSource()
       notify('Saved')
     } catch (e) {
@@ -242,6 +263,30 @@ export function SettingsView() {
             <small class="muted help">
               Yours and this project's text are both sent, yours first. Takes effect for new
               sessions. Empty text removes it.
+            </small>
+          </div>
+          <div class="card setting">
+            <div class="grow">
+              <b>Always included skills</b>
+              <div class="muted">
+                Skill names (for example ponytail:ponytail), typed in front of the first prompt of
+                every new session, before the ones you pick. Uses the same Global / This project
+                choice as the text above.
+              </div>
+            </div>
+            <input
+              class="field mono"
+              aria-label={`Always included skills, ${iScope}`}
+              placeholder="ponytail:ponytail humanizer:humanizer"
+              value={aText}
+              disabled={!(iScope in aLoaded)}
+              onInput={(e) => {
+                const v = e.currentTarget.value
+                setADrafts((d) => ({ ...d, [iScope]: v }))
+              }}
+            />
+            <small class="muted help">
+              Separate names with spaces. Takes effect for new sessions. Empty removes them.
             </small>
           </div>
           <div class="card setting">

@@ -76,6 +76,8 @@ const api = {
     list: call('skills:list'),
     defaults: call('skills:defaults'),
     setDefaults: call('skills:setDefaults'),
+    always: call('skills:always'),
+    setAlways: call('skills:setAlways'),
   },
   settings: { get: call('settings:get'), set: call('settings:set') },
 } as unknown as LeightApi

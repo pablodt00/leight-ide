@@ -12,10 +12,12 @@ import { createSpool } from './spool'
 import {
   cleanSkills,
   configDir,
+  getAlwaysSkills,
   getInstructions,
   getSaved,
   getSettings,
   getSkillDefaults,
+  setAlwaysSkills,
   setInstructions,
   setSettings,
   setSkillDefaults,
@@ -346,6 +348,8 @@ export function registerIpc(win: BrowserWindow) {
   h('instructions:set', (scope, text) => setInstructions(instrDir(scope), text))
   h('skills:list', (force) => listAll(mgr.project()?.root ?? null, force === true))
   h('skills:defaults', () => getSkillDefaults(configDir(), projectDir(configDir(), project().root)))
+  h('skills:always', (scope) => getAlwaysSkills(instrDir(scope)))
+  h('skills:setAlways', (scope, names) => setAlwaysSkills(instrDir(scope), cleanSkills(names)))
   h('skills:setDefaults', (scope, names) => {
     const dir = scopeOf(scope) === 'global' ? configDir() : projectDir(configDir(), project().root)
     return setSkillDefaults(dir, names === null && scope === 'project' ? null : cleanSkills(names))
