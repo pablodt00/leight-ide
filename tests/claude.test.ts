@@ -324,6 +324,13 @@ describe('read-only headless', () => {
     expect(r.parsed).toBe(true)
     expect(r.findings[0]).toMatchObject({ severity: 'high', file: 'a.ts', line: 3 })
   })
+  it('stops a CLI that never answers and says so', async () => {
+    process.env['LEIGHT_CLAUDE_BIN'] = fake
+    process.env['FAKE_CLAUDE_MODE'] = 'hang'
+    await expect(
+      claude.runHeadless('x', { cwd: tmpdir(), tools: '', model: '', timeoutMs: 300 }),
+    ).rejects.toThrow('stopped')
+  })
   it('keeps a character that arrives split across two chunks', async () => {
     process.env['LEIGHT_CLAUDE_BIN'] = fake
     process.env['FAKE_CLAUDE_MODE'] = 'split'

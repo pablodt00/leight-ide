@@ -234,7 +234,14 @@ export function killHeadless(): void {
 
 export function runHeadless(
   prompt: string,
-  o: { cwd: string; tools: string; model: string; schema?: object; restricted?: boolean },
+  o: {
+    cwd: string
+    tools: string
+    model: string
+    schema?: object
+    restricted?: boolean
+    timeoutMs?: number
+  },
 ): Promise<HeadlessResult> {
   const problem = headlessProblem()
   if (problem) return Promise.reject(new Error(problem))
@@ -244,7 +251,8 @@ export function runHeadless(
     let out = ''
     let err = ''
     let timedOut = false
-    const timer = setTimeout(() => ((timedOut = true), child.kill('SIGKILL')), 5 * 60_000)
+    const limit = o.timeoutMs ?? 3 * 60_000
+    const timer = setTimeout(() => ((timedOut = true), child.kill('SIGKILL')), limit)
     const done = () => (clearTimeout(timer), running.delete(child))
     // Decode as one stream: a character split across two chunks must not turn into "\ufffd\ufffd".
     child.stdout.setEncoding('utf8')
@@ -257,7 +265,10 @@ export function runHeadless(
     child.on('error', (e) => (done(), reject(e)))
     child.on('close', (code) => {
       done()
-      if (timedOut) return reject(new Error('Claude took longer than 5 minutes and was stopped'))
+      if (timedOut)
+        return reject(
+          new Error(`Claude took longer than ${Math.round(limit / 1000)} seconds and was stopped`),
+        )
       let j: { result?: unknown; structured_output?: unknown; is_error?: boolean } | null = null
       try {
         j = JSON.parse(out)

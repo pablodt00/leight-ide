@@ -274,6 +274,8 @@ export function registerIpc(win: BrowserWindow) {
           tools: '',
           model: settings.reviewModel,
           restricted: false,
+          // Polishing is optional: a slow skill run must not hold the message back.
+          timeoutMs: 45_000,
         })
         const polished = out.text.replace(/^```\w*\n|\n```$/g, '').trim()
         if (polished) {
