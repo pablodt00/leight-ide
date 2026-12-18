@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, session } from 'electron'
+import { app, BrowserWindow, dialog, nativeTheme, session } from 'electron'
 import { join } from 'node:path'
 import { contentSecurityPolicy } from './csp'
 import { registerIpc } from './ipc'
@@ -33,7 +33,7 @@ function createWindow(): void {
     minWidth: 720,
     minHeight: 480,
     show: false,
-    backgroundColor: '#090a0c',
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#0e0f11' : '#fbfaf7',
     autoHideMenuBar: true,
     icon: join(app.getAppPath(), 'assets/icon.png'),
     webPreferences: {
