@@ -40,27 +40,29 @@ The first version supports Claude Code only. This section overrides every mentio
 
 - **Header:** logo + "Leight", view switch Agent / Editor / Git (Ctrl+1/2/3), project name + branch, command search (Ctrl+Shift+P).
 - **Left rail:** New session; Active sessions (title, agent, state dot); Saved sessions; Settings at the bottom.
-- **Main:** rounded panels, 8px gaps.
+- **Main:** flush panels separated by 1px rules.
 - **Status bar:** commits to push, files changed, context use, who is waiting.
 - App shortcuts must not steal keys the terminal needs (Ctrl+C, Ctrl+R, Ctrl+K...). Check Ctrl+1/2/3 and Ctrl+Shift+P inside xterm.
 
 ## 5. Design tokens
 
-| Token                | Value                       |
-| -------------------- | --------------------------- |
-| bg                   | #090a0c                     |
-| panel                | #111216                     |
-| raised               | #181a20                     |
-| line                 | #22242b                     |
-| selected             | #1c1e26                     |
-| text                 | #f7f8f8                     |
-| muted                | #969ba6                     |
-| accent text          | #828fff                     |
-| primary              | #5e6ad2                     |
-| ok / warn / bad      | #7fc890 / #d9b56c / #eb8a8a |
-| added / removed line | #0f2418 / #2a1317           |
+Flush panels separated by 1px rules, near-square corners, no shadows except menus and dialogs. The theme follows the system (light or dark). Tokens are in `styles.css`.
 
-Radius: panels 14px, cards 12px, fields 10px, buttons 8px. Text 13px Plus Jakarta Sans; code 12.5px IBM Plex Mono (both OFL, bundled from the @fontsource packages; each font is named in `styles.css`, `Terminal.tsx` and `main.tsx`). Bundle both fonts locally (OFL licence). Icons: inline SVG, 1.5px stroke, no emoji. Logo: `assets/icon.svg`.
+| Token                              | Light                       | Dark                        |
+| ---------------------------------- | --------------------------- | --------------------------- |
+| bg / header / footer               | #fbfaf7                     | #0e0f11                     |
+| rail                               | #f4f2ed                     | #121316                     |
+| panel                              | #fdfcfa                     | #141518                     |
+| selected                           | #ebe8e0                     | #1b1d22                     |
+| line                               | #d8d3c8                     | #2a2c31                     |
+| ink (strong rules, primary button) | #1c1b19                     | #ecebe7                     |
+| text                               | #1c1b19                     | #ecebe7                     |
+| muted                              | #625e55                     | #9a9ca3                     |
+| accent (ink blue)                  | #1f3a5f                     | #9db4e0                     |
+| ok / warn / bad                    | #2f6b3f / #8a6414 / #a8362b | #86c797 / #d9b56c / #e58a8a |
+| added / removed line               | #e7f1e3 / #f6e3df           | #14261a / #2b1618           |
+
+Radius: 2px on buttons, fields, cards and chips; panels 0. Headings in Newsreader, UI text 13px Inter, code 12.5px IBM Plex Mono (all OFL, bundled from the @fontsource packages; each font is named in `styles.css`, `Terminal.tsx` and `main.tsx`). Tabs are underlined, status markers are 7px squares, the primary button is solid ink. Icons: inline SVG, 1.5px stroke, no emoji. Logo: option C, an L drawn as two rules with a cursor block, in `assets/icon.svg`.
 
 Not designed yet, so design them in the same language and show them to the maintainer: hover, keyboard focus, disabled, loading, empty (no project, no sessions, no changes), errors (agent not installed, not signed in, not a Git repo, Git failure), confirm dialogs, narrow window.
 

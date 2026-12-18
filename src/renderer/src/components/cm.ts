@@ -35,29 +35,33 @@ const theme = EditorView.theme(
     },
     '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '23px', overflow: 'auto' },
     '.cm-gutters': { backgroundColor: 'var(--panel)', color: 'var(--muted)', border: 'none' },
-    '.cm-activeLine': { backgroundColor: '#ffffff08' },
+    '.cm-activeLine': { backgroundColor: 'var(--selected)' },
     '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--text)' },
     '&.cm-focused': { outline: 'none' },
     '.cm-cursor': { borderLeftColor: 'var(--accent-text)' },
     '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground':
       {
-        backgroundColor: '#5e6ad266',
+        backgroundColor: 'var(--sel-bg)',
       },
     '.cm-changedLine': { backgroundColor: 'var(--added)' },
     '.cm-deletedChunk': { backgroundColor: 'var(--removed)' },
     '.cm-insertedLine, .cm-deletedLine': { backgroundColor: 'transparent' },
   },
-  { dark: true },
+  { dark: matchMedia('(prefers-color-scheme: dark)').matches },
 )
 const highlight = HighlightStyle.define([
-  { tag: [t.keyword, t.operatorKeyword, t.modifier], color: '#b4a7e8' },
-  { tag: [t.string, t.special(t.string)], color: '#7fc890' },
-  { tag: [t.number, t.bool, t.null], color: '#d9b56c' },
-  { tag: [t.comment, t.lineComment, t.blockComment], color: '#6b7080', fontStyle: 'italic' },
-  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: '#828fff' },
-  { tag: [t.typeName, t.className], color: '#8ac4e8' },
-  { tag: [t.heading], color: '#f7f8f8', fontWeight: '600' },
-  { tag: [t.link, t.url], color: '#828fff' },
+  { tag: [t.keyword, t.operatorKeyword, t.modifier], color: 'var(--syn-keyword)' },
+  { tag: [t.string, t.special(t.string)], color: 'var(--syn-string)' },
+  { tag: [t.number, t.bool, t.null], color: 'var(--syn-number)' },
+  {
+    tag: [t.comment, t.lineComment, t.blockComment],
+    color: 'var(--syn-comment)',
+    fontStyle: 'italic',
+  },
+  { tag: [t.function(t.variableName), t.function(t.propertyName)], color: 'var(--syn-fn)' },
+  { tag: [t.typeName, t.className], color: 'var(--syn-type)' },
+  { tag: [t.heading], color: 'var(--text)', fontWeight: '600' },
+  { tag: [t.link, t.url], color: 'var(--accent-text)' },
 ])
 
 function language(path: string): Extension {

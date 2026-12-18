@@ -10,18 +10,11 @@ const svg = {
   'aria-hidden': true,
 } as const
 
+// Option C: an L drawn as two rules, with a terminal cursor block as the counter.
 export const Logo = () => (
-  <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-    <rect width="32" height="32" rx="8" fill="#5e6ad2" />
-    <path
-      d="M10 8v16h13"
-      fill="none"
-      stroke="#fff"
-      stroke-width="3.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-    <path d="M16 12.5h7" stroke="#a9f0bc" stroke-width="3.5" stroke-linecap="round" />
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M5 3v18h16" stroke="currentColor" stroke-width="1.6" />
+    <rect x="9" y="14" width="5" height="5" fill="var(--accent-text)" />
   </svg>
 )
 export const Search = () => (

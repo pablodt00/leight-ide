@@ -11,6 +11,25 @@ const APP_KEYS = (e: KeyboardEvent) =>
 const quiet = () => {} // calls about a session that is already gone are harmless
 
 // One xterm per mounted session; unmounting disposes it and a re-mount repaints from sessions.buffer.
+const LIGHT_ANSI = {
+  black: '#1c1b19',
+  red: '#a8362b',
+  green: '#2f6b3f',
+  yellow: '#8a6414',
+  blue: '#1f3a5f',
+  magenta: '#6b3f7a',
+  cyan: '#2b6670',
+  white: '#625e55',
+  brightBlack: '#625e55',
+  brightRed: '#c04a3d',
+  brightGreen: '#3d8452',
+  brightYellow: '#a07a1e',
+  brightBlue: '#3b5f93',
+  brightMagenta: '#85509a',
+  brightCyan: '#3a7f8c',
+  brightWhite: '#1c1b19',
+}
+
 export function TerminalView(props: { sessionId: string; hidden?: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -47,7 +66,9 @@ export function TerminalView(props: { sessionId: string; hidden?: boolean }) {
           background: v('--panel'),
           foreground: v('--text'),
           cursor: v('--accent-text'),
-          selectionBackground: '#5e6ad266',
+          selectionBackground: v('--sel-bg'),
+          // xterm's default ANSI colours are for dark backgrounds; the agent's output needs readable ones on light
+          ...(matchMedia('(prefers-color-scheme: dark)').matches ? {} : LIGHT_ANSI),
         },
       })
       const fit = new FitAddon()

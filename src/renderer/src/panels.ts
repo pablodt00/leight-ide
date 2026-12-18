@@ -7,7 +7,7 @@ export interface PanelSpec {
   max: number
 }
 export const PANELS: Record<PanelId, PanelSpec> = {
-  rail: { def: 240, min: 180, max: 420 },
+  rail: { def: 248, min: 180, max: 420 },
   aside: { def: 420, min: 260, max: 900 },
   tree: { def: 240, min: 140, max: 520 },
   commit: { def: 340, min: 260, max: 700 },
