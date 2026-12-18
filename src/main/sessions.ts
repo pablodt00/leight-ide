@@ -397,7 +397,9 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
     const l = live.get(id)
     if (!l) return
     l.pty?.kill()
-    l.shell?.kill()
+    const sh = l.shell
+    l.shell = undefined // so its exit does not print a message for a session that is gone
+    sh?.kill()
     live.delete(id)
     send('sessions:removed', id)
   }
