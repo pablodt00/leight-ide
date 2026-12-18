@@ -11,7 +11,7 @@ const APP_KEYS = (e: KeyboardEvent) =>
 const quiet = () => {} // calls about a session that is already gone are harmless
 
 // One xterm per mounted session; unmounting disposes it and a re-mount repaints from sessions.buffer.
-export function TerminalView(props: { sessionId: string }) {
+export function TerminalView(props: { sessionId: string; hidden?: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let dispose = () => {}
@@ -101,5 +101,5 @@ export function TerminalView(props: { sessionId: string }) {
       }
     }
   }, [props.sessionId])
-  return <div class="term-host" ref={host} />
+  return <div class="term-host" ref={host} hidden={props.hidden} />
 }
