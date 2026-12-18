@@ -152,6 +152,8 @@ export interface LeightApi {
     rename(id: string, title: string): Promise<void>
     // Starts Claude again, resuming the conversation, in a session whose Claude has exited.
     restart(id: string): Promise<void>
+    // Starts a plain shell in the session's folder if none is running. Its terminal id is `${id}:sh`.
+    shell(id: string): Promise<void>
     close(id: string): Promise<void>
     write(id: string, data: string): Promise<void> // keystrokes from xterm
     resize(id: string, cols: number, rows: number): Promise<void>

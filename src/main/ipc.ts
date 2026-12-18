@@ -182,6 +182,7 @@ export function registerIpc(win: BrowserWindow) {
     if (mgr.has(k)) fn(mgr.pty(k))
   }
   h('sessions:restart', (id) => mgr.restart(str(id)))
+  h('sessions:shell', (id) => mgr.startShell(str(id)))
   h('sessions:close', (id) => {
     if (!mgr.has(str(id))) return
     const s = mgr.get(str(id))

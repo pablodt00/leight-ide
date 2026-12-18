@@ -28,6 +28,7 @@ const api = {
     create: call('sessions:create'),
     rename: call('sessions:rename'),
     restart: call('sessions:restart'),
+    shell: call('sessions:shell'),
     close: call('sessions:close'),
     write: call('sessions:write'),
     resize: call('sessions:resize'),
