@@ -178,6 +178,8 @@ function NotRepo(props: { path: string; repos: string[]; canCancel: boolean }) {
 }
 
 export function AgentView() {
+  // The session whose Terminal tab is showing; any other session shows Claude.
+  const [shellFor, setShellFor] = useState<string | null>(null)
   const s = useStore(
     (x) => ({
       loading: x.loading,
@@ -227,12 +229,29 @@ export function AgentView() {
   if (s.newSession || !sel) return <NewSession />
   if (sel.duelId) return <DuelView key={sel.duelId} duelId={sel.duelId} />
   const exited = sel.state === 'exited'
+  const tab = shellFor === sel.id ? 'shell' : 'claude'
+  const openTab = async (t: 'claude' | 'shell') => {
+    if (t === 'shell') await window.leight.sessions.shell(sel.id).catch(() => {})
+    setShellFor(t === 'shell' ? sel.id : null)
+  }
   return (
     <>
       <section class="pane grow term-pane">
         <div class="head">
           <b class="trunc">{sel.title}</b>
-          <span class="chip">Claude</span>
+          <div class="seg small" role="group" aria-label="Session tabs">
+            {(['claude', 'shell'] as const).map((t) => (
+              <button
+                type="button"
+                key={t}
+                class={tab === t ? 'tab on' : 'tab'}
+                aria-pressed={tab === t}
+                onClick={() => void openTab(t)}
+              >
+                {t === 'claude' ? 'Claude' : 'Terminal'}
+              </button>
+            ))}
+          </div>
           {sel.worktree && <span class="muted mono trunc small">{sel.worktree}</span>}
           <span class="grow" />
           {s.asideCollapsed && (
@@ -250,7 +269,8 @@ export function AgentView() {
             </button>
           </div>
         )}
-        <TerminalView key={sel.id} sessionId={sel.id} />
+        <TerminalView key={sel.id} sessionId={sel.id} hidden={tab === 'shell'} />
+        {tab === 'shell' && <TerminalView key={sel.id + ':sh'} sessionId={sel.id + ':sh'} />}
       </section>
       {s.asideCollapsed ? null : review ? (
         <ReviewPanel key={sel.id} sessionId={sel.id} />

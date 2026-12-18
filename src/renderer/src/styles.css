@@ -1310,7 +1310,10 @@ select.field:focus {
   justify-content: flex-end;
 }
 .seg.small {
-  padding: 3px;
+  padding: 0;
+}
+.head .seg {
+  align-self: stretch; /* the underline tabs fill the pane header, like the main ones */
 }
 .seg.small .tab {
   padding: 0 12px;

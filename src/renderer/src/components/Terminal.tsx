@@ -30,7 +30,7 @@ const LIGHT_ANSI = {
   brightWhite: '#1c1b19',
 }
 
-export function TerminalView(props: { sessionId: string }) {
+export function TerminalView(props: { sessionId: string; hidden?: boolean }) {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let dispose = () => {}
@@ -122,5 +122,5 @@ export function TerminalView(props: { sessionId: string }) {
       }
     }
   }, [props.sessionId])
-  return <div class="term-host" ref={host} />
+  return <div class="term-host" ref={host} hidden={props.hidden} />
 }

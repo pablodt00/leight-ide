@@ -32,6 +32,7 @@ interface Live {
   prompt: string
   renamed: boolean // a user rename wins over Claude's own title
   pty: Pty
+  shell?: Pty // the plain terminal tab, started on first use
   finishedAt: number | null
   hooked: boolean // a hook event has arrived, so state comes from Claude itself
   lastData: number // last terminal output, for sessions whose hooks never fire
@@ -45,6 +46,10 @@ interface DuelRec {
   dirty: boolean
   skills: string[] // the skills the duel started with, repeated when the results are combined
 }
+
+export const SHELL_SUFFIX = ':sh'
+const isShell = (id: string) => id.endsWith(SHELL_SUFFIX)
+const baseId = (id: string) => id.slice(0, -SHELL_SUFFIX.length)
 
 // Patch folders left by "combine" are only needed while that chat runs: drop the old ones.
 export async function pruneMerges(root = join(dataDir(), 'merges'), days = 14): Promise<void> {
@@ -187,6 +192,27 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
     l.finishedAt = null
     l.s.state = 'idle'
     emit(l)
+  }
+
+  // A plain shell in the session's folder. Its terminal id is "<session id>:sh" (see SHELL_SUFFIX).
+  async function startShell(id: string): Promise<void> {
+    const l = get(id)
+    if (l.shell) return
+    const { Pty } = await import('./pty')
+    const sid = id + SHELL_SUFFIX
+    const shell = new Pty(
+      process.env['SHELL'] || '/bin/bash',
+      ['-i'],
+      l.s.cwd,
+      {},
+      (d) => send('sessions:data', sid, d),
+      () => {
+        if (l.shell !== shell) return
+        l.shell = undefined
+        send('sessions:data', sid, '\r\n[shell ended. Close and reopen the tab for a new one]\r\n')
+      },
+    )
+    l.shell = shell
   }
 
   const base = (s: Session) => (s.worktree ? s.baseCommit : undefined)
@@ -371,6 +397,9 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
     const l = live.get(id)
     if (!l) return
     l.pty?.kill()
+    const sh = l.shell
+    l.shell = undefined // so its exit does not print a message for a session that is gone
+    sh?.kill()
     live.delete(id)
     send('sessions:removed', id)
   }
@@ -561,12 +590,13 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
     limits: () => limits,
     project: () => project,
     liveSessions: () => [...live.values()].map((l) => l.s),
-    has: (id: string) => live.has(id),
+    has: (id: string) => (isShell(id) ? !!live.get(baseId(id))?.shell : live.has(id)),
+    startShell,
     duelExists: (id: string) => duels.has(id),
     restart,
     get: (id: string) => get(id).s,
     prompt: (id: string) => get(id).prompt,
-    pty: (id: string) => get(id).pty,
+    pty: (id: string) => (isShell(id) ? get(baseId(id)).shell! : get(id).pty),
     create: exclusive(create),
     resume,
     save,
