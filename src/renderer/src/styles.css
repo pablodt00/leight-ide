@@ -924,7 +924,7 @@ label.row {
   flex: none;
   align-self: stretch;
   width: 0;
-  margin: 0 -4px;
+  margin: 0;
   position: relative;
   z-index: 2;
   cursor: col-resize;
