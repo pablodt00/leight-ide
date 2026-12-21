@@ -27,6 +27,13 @@ import { ReviewPanel } from './Review'
 import { TerminalView } from './Terminal'
 import { DuelView } from './Duel'
 import { SkillPicker } from './SkillPicker'
+import {
+  BUILTIN_TEMPLATES,
+  firstPlaceholder,
+  hasPlaceholder,
+  mergeTemplates,
+  type Template,
+} from '../templates'
 
 export function NewSession() {
   const s = useStore(
@@ -51,8 +58,34 @@ export function NewSession() {
     void loadSkillDefaults()
     void loadInstructions()
   }, [])
+  // Built-in templates, then yours, then this project's.
+  const [templates, setTemplates] = useState<Template[]>(BUILTIN_TEMPLATES)
+  useEffect(() => {
+    let live = true
+    const own = (sc: 'global' | 'project') =>
+      sc === 'project' && !s.project ? [] : window.leight.templates.get(sc)
+    Promise.all([own('global'), own('project')]).then(
+      ([g, p]) => live && setTemplates(mergeTemplates(BUILTIN_TEMPLATES, g, p)),
+      () => {}, // the built-in ones stay usable
+    )
+    return () => {
+      live = false
+    }
+  }, [s.project?.root])
+  const pick = (name: string) => {
+    const t = templates.find((x) => x.name === name)
+    if (!t) return
+    setPrompt(t.prompt)
+    const r = firstPlaceholder(t.prompt)
+    // wait for the new text to be in the box, then select the first {{part}} to type over it
+    setTimeout(() => {
+      ref.current?.focus()
+      if (r) ref.current?.setSelectionRange(r[0], r[1])
+    })
+  }
+  const unfilled = hasPlaceholder(prompt)
   const start = async () => {
-    if (!prompt.trim() || busy) return
+    if (!prompt.trim() || busy || unfilled) return
     setBusy(true)
     await startSession(prompt.trim(), duel && !s.project?.repos)
     setBusy(false)
@@ -66,6 +99,19 @@ export function NewSession() {
           <Logo />
           New session
         </h1>
+        <select
+          class="field"
+          aria-label="Start from a template"
+          value=""
+          onChange={(e) => pick(e.currentTarget.value)}
+        >
+          <option value="">Start from a template…</option>
+          {templates.map((t) => (
+            <option key={t.name} value={t.name}>
+              {t.name}
+            </option>
+          ))}
+        </select>
         <textarea
           ref={ref}
           class="field mono prompt"
@@ -107,11 +153,15 @@ export function NewSession() {
           )}
         </div>
         <div class="between">
-          <span class="muted">Title is taken from the prompt. You can rename it.</span>
+          <span class="muted">
+            {unfilled
+              ? 'Replace the {{…}} parts of the template first.'
+              : 'Title is taken from the prompt. You can rename it.'}
+          </span>
           <button
             type="button"
             class="btn pri"
-            disabled={!prompt.trim() || busy}
+            disabled={!prompt.trim() || busy || unfilled}
             onClick={() => void start()}
           >
             {busy ? 'Starting…' : 'Start'} <kbd>Ctrl Enter</kbd>

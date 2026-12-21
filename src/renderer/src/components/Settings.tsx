@@ -3,6 +3,7 @@ import { errorText, get, notify, set, shallow, useStore } from '../store'
 import { refreshFormatSource } from '../actions'
 import { MODEL_PRESETS, isPreset, validModel } from '../models'
 import { Banner } from './common'
+import type { Template } from '../templates'
 
 type Kind = 'commit' | 'pr'
 type Scope = 'global' | 'project'
@@ -129,6 +130,22 @@ export function SettingsView() {
       live = false
     }
   }, [iScope])
+  // Session templates: the whole list for a scope is saved at once.
+  const [tLoaded, setTLoaded] = useState<Partial<Record<Scope, Template[]>>>({})
+  const [tDrafts, setTDrafts] = useState<Partial<Record<Scope, Template[]>>>({})
+  useEffect(() => {
+    if (iScope in tLoaded) return
+    let live = true
+    window.leight.templates.get(iScope).then(
+      (l) => live && setTLoaded((x) => ({ ...x, [iScope]: l })),
+      (e) => live && setErr(errorText(e)),
+    )
+    return () => {
+      live = false
+    }
+  }, [iScope])
+  const tList = tDrafts[iScope] ?? tLoaded[iScope] ?? []
+  const editT = (l: Template[]) => setTDrafts((d) => ({ ...d, [iScope]: l }))
   const aText = aDrafts[iScope] ?? aLoaded[iScope] ?? ''
   const iText = iDrafts[iScope] ?? iLoaded[iScope] ?? ''
   const tooLong = Object.values(iDrafts).some((t) => t.length > INSTR_MAX)
@@ -149,7 +166,7 @@ export function SettingsView() {
     setSaving(true)
     setErr(null)
     try {
-      const next = { duelModel: duel.trim(), reviewModel: review.trim(), polish }
+      const next = { ...s.settings, duelModel: duel.trim(), reviewModel: review.trim(), polish }
       await window.leight.settings.set(next)
       set({ settings: next })
       for (const [k, t] of Object.entries(drafts)) {
@@ -173,6 +190,11 @@ export function SettingsView() {
         setALoaded((l) => ({ ...l, [sc]: t }))
       }
       setADrafts({})
+      for (const [sc, l] of Object.entries(tDrafts) as Array<[Scope, Template[]]>) {
+        await window.leight.templates.set(sc, l)
+        setTLoaded((x) => ({ ...x, [sc]: l }))
+      }
+      setTDrafts({})
       void refreshFormatSource()
       notify('Saved')
     } catch (e) {
@@ -188,6 +210,54 @@ export function SettingsView() {
           <h1>Settings</h1>
           <p class="muted">Set these once. Sessions use them until you change them.</p>
           {err && <Banner area="app" text={err} onDismiss={() => setErr(null)} />}
+          <div class="card setting">
+            <div class="grow">
+              <b>Theme</b>
+              <div class="muted">
+                Follow the system, or always use light or dark. Applies at once.
+              </div>
+            </div>
+            <Toggle
+              label="Theme"
+              value={s.settings.theme}
+              options={[
+                ['system', 'System'],
+                ['light', 'Light'],
+                ['dark', 'Dark'],
+              ]}
+              onChange={(theme) => {
+                const next = { ...s.settings, theme }
+                window.leight.settings.set(next).then(
+                  () => set({ settings: next }),
+                  (e) => setErr(errorText(e)),
+                )
+              }}
+            />
+          </div>
+          <div class="card setting">
+            <div class="grow">
+              <b>Notifications</b>
+              <div class="muted">
+                A desktop notification when a session finishes or needs you, while Leight is not the
+                focused window.
+              </div>
+            </div>
+            <Toggle
+              label="Notifications"
+              value={s.settings.notify ? 'on' : 'off'}
+              options={[
+                ['on', 'On'],
+                ['off', 'Off'],
+              ]}
+              onChange={(v) => {
+                const next = { ...s.settings, notify: v === 'on' }
+                window.leight.settings.set(next).then(
+                  () => set({ settings: next }),
+                  (e) => setErr(errorText(e)),
+                )
+              }}
+            />
+          </div>
           <div class="card setting">
             <div class="grow">
               <b>Duel opponent</b>
@@ -288,6 +358,63 @@ export function SettingsView() {
             />
             <small class="muted help">
               Separate names with spaces. Takes effect for new sessions. Empty removes them.
+            </small>
+          </div>
+          <div class="card setting">
+            <div class="grow">
+              <b>Session templates</b>
+              <div class="muted">
+                Prompts you can start a new session from, such as “Review PR {'{{number}}'}”. Put{' '}
+                {'{{a name}}'} where you want to fill something in each time. Leight also offers a
+                few built-in ones. Uses the same Global / This project choice as above.
+              </div>
+            </div>
+            {tList.map((t, i) => (
+              <div class="tpl" key={i}>
+                <input
+                  class="field"
+                  aria-label={`Template ${i + 1} name`}
+                  placeholder="Name"
+                  maxLength={60}
+                  value={t.name}
+                  onInput={(e) => {
+                    const name = e.currentTarget.value
+                    editT(tList.map((x, j) => (j === i ? { ...x, name } : x)))
+                  }}
+                />
+                <textarea
+                  class="field mono fmt"
+                  rows={3}
+                  aria-label={`Template ${i + 1} prompt`}
+                  maxLength={INSTR_MAX}
+                  value={t.prompt}
+                  onInput={(e) => {
+                    const prompt = e.currentTarget.value
+                    editT(tList.map((x, j) => (j === i ? { ...x, prompt } : x)))
+                  }}
+                />
+                <button
+                  type="button"
+                  class="btn sm"
+                  onClick={() => editT(tList.filter((_, j) => j !== i))}
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+            <div>
+              <button
+                type="button"
+                class="btn sm"
+                disabled={!(iScope in tLoaded)}
+                onClick={() => editT([...tList, { name: '', prompt: '' }])}
+              >
+                Add template
+              </button>
+            </div>
+            <small class="muted help">
+              Both name and prompt are needed; saving shows an error otherwise. Removing every
+              template deletes the list.
             </small>
           </div>
           <div class="card setting">

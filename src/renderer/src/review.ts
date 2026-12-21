@@ -33,3 +33,27 @@ export function mergeFindings(old: FindingItem[], incoming: Finding[]): FindingI
   }
   return [...kept, ...added]
 }
+
+// A comment a person wrote on one line of a diff.
+export interface Note {
+  file: string
+  line: number // new line number, or old one when `removed`
+  removed: boolean
+  code: string
+  text: string
+}
+
+// All notes as one line (sendText types it without Enter, newlines would submit early).
+export function reviewNotesText(notes: Note[]): string {
+  const one = (s: string, max = 1000) =>
+    s
+      // eslint-disable-next-line no-control-regex
+      .replace(/[\x00-\x1f\x7f\s]+/g, ' ')
+      .trim()
+      .slice(0, max)
+  const parts = notes.map(
+    (n, i) =>
+      `${i + 1}) ${one(n.file)}:${n.line}${n.removed ? ' (removed line)' : ''} \`${one(n.code, 120)}\` - ${one(n.text)}`,
+  )
+  return `I reviewed your changes and have ${notes.length} comment${notes.length === 1 ? '' : 's'}. Please address each: ${parts.join(' ')}`
+}

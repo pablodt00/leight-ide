@@ -26,6 +26,7 @@ export interface Session {
   state: AgentState
   context: number | null // percent of context window used, null when unknown (never estimated)
   tokens?: { used: number; size: number } // behind the percentage, when reported
+  cost?: number | null // USD, Claude's own client-side estimate from the status line; never computed here
   startedAt: number
   duelId: string | null
   side: 'a' | 'b' | null
@@ -85,6 +86,10 @@ export interface Settings {
   reviewModel: string
   // Commit and PR text is rewritten with a humanizer skill when one is installed (auto) or left as is.
   polish: 'auto' | 'off'
+  // Follow the OS (default) or force light or dark.
+  theme: 'system' | 'light' | 'dark'
+  // Desktop notification when a session finishes or needs you while Leight is not the focused window.
+  notify: boolean
 }
 
 export interface Finding {
@@ -242,6 +247,12 @@ export interface LeightApi {
     // Kept in Leight's config folder, never in the repository.
     get(scope: 'global' | 'project'): Promise<string>
     set(scope: 'global' | 'project', text: string): Promise<void>
+  }
+  templates: {
+    // Your own session templates (name + prompt), global or for this project. Kept in Leight's
+    // config folder, never in the repository. Built-in ones live in the renderer.
+    get(scope: 'global' | 'project'): Promise<Array<{ name: string; prompt: string }>>
+    set(scope: 'global' | 'project', list: Array<{ name: string; prompt: string }>): Promise<void>
   }
   skills: {
     // Skills and commands Claude can run: the CLI's own list (user and plugins), plus the open

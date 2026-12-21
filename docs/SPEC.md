@@ -46,7 +46,7 @@ The first version supports Claude Code only. This section overrides every mentio
 
 ## 5. Design tokens
 
-Flush panels separated by 1px rules, near-square corners, no shadows except menus and dialogs. The theme follows the system (light or dark). Tokens are in `styles.css`.
+Flush panels separated by 1px rules, near-square corners, no shadows except menus and dialogs. The theme follows the system (light or dark) unless the user picks Light or Dark in Settings. Tokens are in `styles.css`.
 
 | Token                              | Light                       | Dark                        |
 | ---------------------------------- | --------------------------- | --------------------------- |
@@ -76,12 +76,14 @@ The text and data in the screens are invented examples. The terminal area is the
 - New session (screen 2): first prompt, agent (Claude/Codex), one checkbox "Agent duel" showing the opponent from Settings. Ctrl+Enter starts. The title starts as the first line of the prompt, then switches to the one Claude generates for the session (the status line's `session_name`) unless the user renamed it.
 - Several sessions can run at once. Two sessions writing to the same repo use separate Git worktrees; tell the user where each one is.
 - State dot: waiting (warn), working (ok), idle (muted). Detect with the agent's hooks or notify mechanism, passed at launch. Do not edit the user's global agent config.
+- Each session row also shows Claude's own cost estimate (`cost.total_cost_usd` from the status line, shown as `~$0.42`), hidden until reported and never computed by Leight. A desktop notification is sent when a session finishes (working to idle) or starts waiting for you, only while Leight is not the focused window. Settings has an On/Off switch (default On). Not built: a "tests failing" status, because no hook reports test results and Leight must not guess one.
 
 ### 6.2 Changes and diff (screen 1)
 
 - Changed files with status and +/- counts, updated by file watching (no polling; ignore `.git` and `node_modules`, respect `.gitignore`).
 - Click a file for its diff against HEAD (for a worktree session, against its starting commit).
 - Handle new, deleted, renamed, binary and very large files.
+- Review comments: a "+" on each code line opens a note box. Notes are kept in the panel (not saved to disk); "Send to agent" types them all as one message (file, line, code, comment) into the session's terminal without pressing Enter. Not offered in duel diffs.
 
 ### 6.3 Editor (screen 7)
 
@@ -131,6 +133,7 @@ Context use: Claude from its status line data; Codex only if a reliable source e
 - **Workspaces:** a folder that holds several repositories can be opened as one project ("Work in all"). Claude runs in that folder, Changes lists every repo with paths like `api/src/x.ts`, and a picker in the header sets which repo Git and branches act on. The duel needs a single repository.
 - **Skills at session start:** New session has a skill picker. The first chosen skill is sent as a slash command in front of the first prompt; the others are named after it (claude runs every leading slash command with the whole prompt, which sent it once per skill). Defaults are saved globally (`~/.config/leight/skills.json`) or per project.
 - **Standing instructions:** text added to every session's system prompt with `--append-system-prompt`, and at the end of the first prompt of each new session, global and per project (`instructions.md` in the same folders), up to 8,000 characters. On resume it is sent again in the system prompt only.
+- **Session templates:** named prompts with `{{placeholders}}` that pre-fill New session (`templates.json` in the same global and project folders). A few are built in (Review PR, Fix CI, Fix a bug, Add tests); a template of yours with the same name replaces a built-in one. Start stays disabled until every `{{…}}` has been replaced. Managed in Settings.
 - **Polish generated text:** when a skill whose name contains "humanizer" is installed, generated commit and PR text is passed through it. Setting: Auto or Off.
 - **Duel, combine:** besides "Keep this one", a new session can read both sides' patches and combine them.
 

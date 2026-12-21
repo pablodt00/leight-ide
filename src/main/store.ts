@@ -30,14 +30,24 @@ export async function writeJsonAtomic(file: string, data: unknown): Promise<void
   }
 }
 
+export const cleanTheme = (v: unknown): Settings['theme'] =>
+  v === 'light' || v === 'dark' ? v : 'system'
+
 // A model value ends up as a CLI argument: refuse anything that could read as a flag.
 const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/
 export function cleanSettings(s: Settings): Settings {
   const polish = s?.polish === 'off' ? 'off' : 'auto'
+  const theme = cleanTheme(s?.theme)
   const ok = (v: unknown) => typeof v === 'string' && (v === '' || MODEL.test(v))
   if (!ok(s?.duelModel) || !ok(s?.reviewModel))
     throw new Error('Model names use letters, digits and . _ : - only')
-  return { duelModel: s.duelModel, reviewModel: s.reviewModel, polish }
+  return {
+    duelModel: s.duelModel,
+    reviewModel: s.reviewModel,
+    polish,
+    theme,
+    notify: s?.notify !== false,
+  }
 }
 
 const settingsFile = (dir = configDir()) => join(dir, 'settings.json')
@@ -49,6 +59,8 @@ export async function getSettings(dir?: string): Promise<Settings> {
     duelModel: s.duelModel ?? '',
     reviewModel: s.reviewModel ?? '',
     polish: s.polish === 'off' ? 'off' : 'auto',
+    theme: cleanTheme(s.theme),
+    notify: s.notify !== false, // on unless turned off
   }
 }
 export const setSettings = (s: Settings, dir?: string) =>
@@ -147,6 +159,41 @@ export async function combinedAlwaysSkills(
   return [
     ...new Set([...(await getAlwaysSkills(globalDir)), ...(await getAlwaysSkills(projectDir))]),
   ]
+}
+
+// ---- session templates: named prompts that pre-fill New session ----
+export interface PromptTemplate {
+  name: string
+  prompt: string
+}
+const TEMPLATE_PROMPT_MAX = 8000
+const templatesFile = (dir: string) => join(dir, 'templates.json')
+
+export function cleanTemplates(v: unknown): PromptTemplate[] {
+  if (!Array.isArray(v) || v.length > 50) throw new Error('Invalid argument')
+  return v.map((x) => {
+    const name = typeof x?.name === 'string' ? x.name.trim() : ''
+    const prompt = typeof x?.prompt === 'string' ? x.prompt.trim() : ''
+    if (!name || name.length > 60)
+      throw new Error('Give each template a name of up to 60 characters')
+    if (!prompt || prompt.length > TEMPLATE_PROMPT_MAX)
+      throw new Error(`Keep each template under ${TEMPLATE_PROMPT_MAX} characters`)
+    return { name, prompt }
+  })
+}
+
+export async function getTemplates(dir: string): Promise<PromptTemplate[]> {
+  try {
+    return cleanTemplates(await readJson<unknown>(templatesFile(dir), []))
+  } catch {
+    return []
+  }
+}
+
+export async function setTemplates(dir: string, list: unknown): Promise<void> {
+  const clean = cleanTemplates(list)
+  if (!clean.length) return void (await rm(templatesFile(dir), { force: true }))
+  await writeJsonAtomic(templatesFile(dir), clean)
 }
 
 // ---- standing instructions: text added to every session's system prompt ----

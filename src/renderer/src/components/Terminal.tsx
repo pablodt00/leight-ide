@@ -54,23 +54,30 @@ export function TerminalView(props: { sessionId: string; hidden?: boolean }) {
       const id = props.sessionId
       let disposed = false
       const L = window.leight
-      const css = getComputedStyle(document.documentElement)
-      const v = (n: string) => css.getPropertyValue(n).trim()
+      const dark = matchMedia('(prefers-color-scheme: dark)')
+      // Read the colours at call time so the terminal follows the system when it switches while the app is open.
+      const theme = () => {
+        const css = getComputedStyle(document.documentElement)
+        const v = (n: string) => css.getPropertyValue(n).trim()
+        return {
+          background: v('--panel'),
+          foreground: v('--text'),
+          cursor: v('--accent-text'),
+          selectionBackground: v('--sel-bg'),
+          // xterm's default ANSI colours are for dark backgrounds; the agent's output needs readable ones on light
+          ...(dark.matches ? {} : LIGHT_ANSI),
+        }
+      }
       const term = new XTerm({
         scrollback: 5000,
         fontFamily: `'IBM Plex Mono', 'DejaVu Sans Mono', monospace`,
         fontSize: 12.5,
         cursorBlink: true,
         allowProposedApi: false,
-        theme: {
-          background: v('--panel'),
-          foreground: v('--text'),
-          cursor: v('--accent-text'),
-          selectionBackground: v('--sel-bg'),
-          // xterm's default ANSI colours are for dark backgrounds; the agent's output needs readable ones on light
-          ...(matchMedia('(prefers-color-scheme: dark)').matches ? {} : LIGHT_ANSI),
-        },
+        theme: theme(),
       })
+      const retheme = () => (term.options.theme = theme())
+      dark.addEventListener('change', retheme)
       const fit = new FitAddon()
       term.loadAddon(fit)
       // Let the app see Ctrl+1/2/3 and Ctrl+Shift+P/B/E; everything else (Ctrl+C, Ctrl+R...) stays with the terminal.
@@ -114,6 +121,7 @@ export function TerminalView(props: { sessionId: string; hidden?: boolean }) {
       ro.observe(host.current!)
       return () => {
         disposed = true
+        dark.removeEventListener('change', retheme)
         cancelAnimationFrame(raf)
         ro.disconnect()
         onKeys.dispose()

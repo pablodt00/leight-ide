@@ -1,4 +1,12 @@
-import { BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
+import {
+  BrowserWindow,
+  Notification,
+  clipboard,
+  dialog,
+  ipcMain,
+  nativeTheme,
+  shell,
+} from 'electron'
 import { stat } from 'node:fs/promises'
 import { basename, isAbsolute, join } from 'node:path'
 import type { Project, Settings } from '../shared/api'
@@ -16,11 +24,14 @@ import {
   configDir,
   getAlwaysSkills,
   getInstructions,
+  getTemplates,
   getSaved,
+  cleanTheme,
   getSettings,
   getSkillDefaults,
   setAlwaysSkills,
   setInstructions,
+  setTemplates,
   setSettings,
   setSkillDefaults,
 } from './store'
@@ -57,7 +68,19 @@ export function registerIpc(win: BrowserWindow) {
     (e) => mgr.onHook(e),
     (id, s) => mgr.onStatus(id, s),
   )
-  const mgr = createManager(send, spool.dir)
+  // Only when Leight is in the background: a focused window already shows the state dot.
+  const notify = async (title: string, body: string) => {
+    if (win.isDestroyed() || win.isFocused() || !Notification.isSupported()) return
+    if (!(await getSettings()).notify) return
+    const n = new Notification({ title, body, silent: true })
+    n.on('click', () => {
+      if (win.isMinimized()) win.restore()
+      win.show()
+      win.focus()
+    })
+    n.show()
+  }
+  const mgr = createManager(send, spool.dir, notify)
 
   let watcher: ReturnType<typeof watchPaths> | null = null
   const startWatch = (root: string, repos?: string[]) => {
@@ -360,6 +383,8 @@ export function registerIpc(win: BrowserWindow) {
     scopeOf(scope) === 'global' ? configDir() : projectDir(configDir(), project().root)
   h('instructions:get', (scope) => getInstructions(instrDir(scope)))
   h('instructions:set', (scope, text) => setInstructions(instrDir(scope), text))
+  h('templates:get', (scope) => getTemplates(instrDir(scope)))
+  h('templates:set', (scope, list) => setTemplates(instrDir(scope), list))
   h('skills:list', (force) => listAll(mgr.project()?.root ?? null, force === true))
   h('skills:defaults', () => getSkillDefaults(configDir(), projectDir(configDir(), project().root)))
   h('skills:always', (scope) => getAlwaysSkills(instrDir(scope)))
@@ -370,13 +395,18 @@ export function registerIpc(win: BrowserWindow) {
   })
 
   h('settings:get', () => getSettings())
-  h('settings:set', (s: Settings) =>
-    setSettings({
+  h('settings:set', async (s: Settings) => {
+    const theme = cleanTheme(s?.theme)
+    await setSettings({
       duelModel: str(s?.duelModel, 64),
       reviewModel: str(s?.reviewModel, 64),
       polish: s?.polish === 'off' ? 'off' : 'auto',
-    }),
-  )
+      theme,
+      notify: s?.notify !== false,
+    })
+    // prefers-color-scheme, and so the CSS, the terminal and the editor, follows this live.
+    nativeTheme.themeSource = theme
+  })
 
   return {
     dispose() {

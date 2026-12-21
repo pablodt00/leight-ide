@@ -75,6 +75,7 @@ const api = {
     discard: call('duel:discard'),
   },
   instructions: { get: call('instructions:get'), set: call('instructions:set') },
+  templates: { get: call('templates:get'), set: call('templates:set') },
   skills: {
     list: call('skills:list'),
     defaults: call('skills:defaults'),
