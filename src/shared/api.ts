@@ -239,6 +239,12 @@ export interface LeightApi {
     get(scope: 'global' | 'project'): Promise<string>
     set(scope: 'global' | 'project', text: string): Promise<void>
   }
+  templates: {
+    // Your own session templates (name + prompt), global or for this project. Kept in Leight's
+    // config folder, never in the repository. Built-in ones live in the renderer.
+    get(scope: 'global' | 'project'): Promise<Array<{ name: string; prompt: string }>>
+    set(scope: 'global' | 'project', list: Array<{ name: string; prompt: string }>): Promise<void>
+  }
   skills: {
     // Skills and commands Claude can run: the CLI's own list (user and plugins), plus the open
     // project's .claude skills and commands. Cached; force re-reads it (about a second, no model call).

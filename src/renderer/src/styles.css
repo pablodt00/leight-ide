@@ -1734,6 +1734,11 @@ meter::-webkit-meter-even-less-good-value {
 .charcount.near {
   color: var(--warn);
 }
+.tpl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .quiet-line {
   display: flex;
   gap: 8px;

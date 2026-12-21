@@ -3,6 +3,7 @@ import { errorText, get, notify, set, shallow, useStore } from '../store'
 import { refreshFormatSource } from '../actions'
 import { MODEL_PRESETS, isPreset, validModel } from '../models'
 import { Banner } from './common'
+import type { Template } from '../templates'
 
 type Kind = 'commit' | 'pr'
 type Scope = 'global' | 'project'
@@ -129,6 +130,22 @@ export function SettingsView() {
       live = false
     }
   }, [iScope])
+  // Session templates: the whole list for a scope is saved at once.
+  const [tLoaded, setTLoaded] = useState<Partial<Record<Scope, Template[]>>>({})
+  const [tDrafts, setTDrafts] = useState<Partial<Record<Scope, Template[]>>>({})
+  useEffect(() => {
+    if (iScope in tLoaded) return
+    let live = true
+    window.leight.templates.get(iScope).then(
+      (l) => live && setTLoaded((x) => ({ ...x, [iScope]: l })),
+      (e) => live && setErr(errorText(e)),
+    )
+    return () => {
+      live = false
+    }
+  }, [iScope])
+  const tList = tDrafts[iScope] ?? tLoaded[iScope] ?? []
+  const editT = (l: Template[]) => setTDrafts((d) => ({ ...d, [iScope]: l }))
   const aText = aDrafts[iScope] ?? aLoaded[iScope] ?? ''
   const iText = iDrafts[iScope] ?? iLoaded[iScope] ?? ''
   const tooLong = Object.values(iDrafts).some((t) => t.length > INSTR_MAX)
@@ -173,6 +190,11 @@ export function SettingsView() {
         setALoaded((l) => ({ ...l, [sc]: t }))
       }
       setADrafts({})
+      for (const [sc, l] of Object.entries(tDrafts) as Array<[Scope, Template[]]>) {
+        await window.leight.templates.set(sc, l)
+        setTLoaded((x) => ({ ...x, [sc]: l }))
+      }
+      setTDrafts({})
       void refreshFormatSource()
       notify('Saved')
     } catch (e) {
@@ -312,6 +334,63 @@ export function SettingsView() {
             />
             <small class="muted help">
               Separate names with spaces. Takes effect for new sessions. Empty removes them.
+            </small>
+          </div>
+          <div class="card setting">
+            <div class="grow">
+              <b>Session templates</b>
+              <div class="muted">
+                Prompts you can start a new session from, such as “Review PR {'{{number}}'}”. Put{' '}
+                {'{{a name}}'} where you want to fill something in each time. Leight also offers a
+                few built-in ones. Uses the same Global / This project choice as above.
+              </div>
+            </div>
+            {tList.map((t, i) => (
+              <div class="tpl" key={i}>
+                <input
+                  class="field"
+                  aria-label={`Template ${i + 1} name`}
+                  placeholder="Name"
+                  maxLength={60}
+                  value={t.name}
+                  onInput={(e) => {
+                    const name = e.currentTarget.value
+                    editT(tList.map((x, j) => (j === i ? { ...x, name } : x)))
+                  }}
+                />
+                <textarea
+                  class="field mono fmt"
+                  rows={3}
+                  aria-label={`Template ${i + 1} prompt`}
+                  maxLength={INSTR_MAX}
+                  value={t.prompt}
+                  onInput={(e) => {
+                    const prompt = e.currentTarget.value
+                    editT(tList.map((x, j) => (j === i ? { ...x, prompt } : x)))
+                  }}
+                />
+                <button
+                  type="button"
+                  class="btn sm"
+                  onClick={() => editT(tList.filter((_, j) => j !== i))}
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+            <div>
+              <button
+                type="button"
+                class="btn sm"
+                disabled={!(iScope in tLoaded)}
+                onClick={() => editT([...tList, { name: '', prompt: '' }])}
+              >
+                Add template
+              </button>
+            </div>
+            <small class="muted help">
+              Both name and prompt are needed; saving shows an error otherwise. Removing every
+              template deletes the list.
             </small>
           </div>
           <div class="card setting">

@@ -15,12 +15,14 @@ import {
   configDir,
   getAlwaysSkills,
   getInstructions,
+  getTemplates,
   getSaved,
   cleanTheme,
   getSettings,
   getSkillDefaults,
   setAlwaysSkills,
   setInstructions,
+  setTemplates,
   setSettings,
   setSkillDefaults,
 } from './store'
@@ -358,6 +360,8 @@ export function registerIpc(win: BrowserWindow) {
     scopeOf(scope) === 'global' ? configDir() : projectDir(configDir(), project().root)
   h('instructions:get', (scope) => getInstructions(instrDir(scope)))
   h('instructions:set', (scope, text) => setInstructions(instrDir(scope), text))
+  h('templates:get', (scope) => getTemplates(instrDir(scope)))
+  h('templates:set', (scope, list) => setTemplates(instrDir(scope), list))
   h('skills:list', (force) => listAll(mgr.project()?.root ?? null, force === true))
   h('skills:defaults', () => getSkillDefaults(configDir(), projectDir(configDir(), project().root)))
   h('skills:always', (scope) => getAlwaysSkills(instrDir(scope)))
