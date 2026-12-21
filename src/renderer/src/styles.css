@@ -967,6 +967,7 @@ label.row {
   align-items: center;
   justify-content: space-between;
   gap: 4px;
+  padding-right: 12px;
 }
 .rail.min {
   width: 48px;
@@ -1025,6 +1026,7 @@ label.row {
   padding: 10px;
 }
 .rail.min .rail-foot {
+  padding-right: 0;
   flex-direction: column;
 }
 .files li.edit,
