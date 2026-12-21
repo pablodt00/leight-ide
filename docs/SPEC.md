@@ -76,6 +76,7 @@ The text and data in the screens are invented examples. The terminal area is the
 - New session (screen 2): first prompt, agent (Claude/Codex), one checkbox "Agent duel" showing the opponent from Settings. Ctrl+Enter starts. The title starts as the first line of the prompt, then switches to the one Claude generates for the session (the status line's `session_name`) unless the user renamed it.
 - Several sessions can run at once. Two sessions writing to the same repo use separate Git worktrees; tell the user where each one is.
 - State dot: waiting (warn), working (ok), idle (muted). Detect with the agent's hooks or notify mechanism, passed at launch. Do not edit the user's global agent config.
+- Each session row also shows Claude's own cost estimate (`cost.total_cost_usd` from the status line, shown as `~$0.42`), hidden until reported and never computed by Leight. A desktop notification is sent when a session finishes (working to idle) or starts waiting for you, only while Leight is not the focused window. Settings has an On/Off switch (default On). Not built: a "tests failing" status, because no hook reports test results and Leight must not guess one.
 
 ### 6.2 Changes and diff (screen 1)
 

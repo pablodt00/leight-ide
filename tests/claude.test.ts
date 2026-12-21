@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as claude from '../src/main/agents/claude'
+import type { AgentState } from '../src/shared/api'
+import { notifyText } from '../src/main/sessions'
 import { listAll } from '../src/main/skills'
 import {
   cleanSettings,
@@ -392,15 +394,20 @@ describe('store', () => {
   const dir = () => mkdtempSync(join(tmpdir(), 'leight-store-'))
   it('writes private files atomically and validates models', async () => {
     const d = dir()
-    await setSettings({ duelModel: 'opus', reviewModel: '', polish: 'off', theme: 'dark' }, d)
+    await setSettings(
+      { duelModel: 'opus', reviewModel: '', polish: 'off', theme: 'dark', notify: false },
+      d,
+    )
     expect(await getSettings(d)).toEqual({
       duelModel: 'opus',
       reviewModel: '',
       polish: 'off',
       theme: 'dark',
+      notify: false,
     })
     expect((await getSettings(dir())).theme).toBe('system')
     expect((await getSettings(dir())).polish).toBe('auto') // on unless turned off
+    expect((await getSettings(dir())).notify).toBe(true) // on unless turned off
     expect(statSync(join(d, 'settings.json')).mode & 0o777).toBe(0o600)
     expect(readdirSync(d).filter((f) => f.endsWith('.tmp'))).toEqual([])
     expect(() =>
@@ -409,10 +416,17 @@ describe('store', () => {
         reviewModel: '',
         polish: 'auto',
         theme: 'system',
+        notify: true,
       }),
     ).toThrow()
     expect(() =>
-      cleanSettings({ duelModel: 'a b', reviewModel: '', polish: 'auto', theme: 'system' }),
+      cleanSettings({
+        duelModel: 'a b',
+        reviewModel: '',
+        polish: 'auto',
+        theme: 'system',
+        notify: true,
+      }),
     ).toThrow()
   })
   it('saves, replaces and removes sessions', async () => {
@@ -459,5 +473,24 @@ describe('store', () => {
     const broken = readdirSync(d).filter((f) => f.startsWith('sessions.json.broken-'))
     expect(broken).toHaveLength(1)
     expect(readFileSync(join(d, broken[0]!), 'utf8')).toBe('[{"id": "1", "tit')
+  })
+})
+
+describe('session cost and notifications', () => {
+  it("reads Claude's own cost estimate and ignores bad data", () => {
+    expect(claude.costFromStatus({ cost: { total_cost_usd: 0.4213 } })).toBe(0.4213)
+    expect(claude.costFromStatus({ cost: { total_cost_usd: -1 } })).toBeNull()
+    expect(claude.costFromStatus({ cost: { total_cost_usd: '3' } })).toBeNull()
+    expect(claude.costFromStatus({})).toBeNull()
+  })
+  it('notifies only when a session finishes or starts waiting', () => {
+    const s = (state: AgentState) => ({ title: 'Fix login', state })
+    expect(notifyText('working', s('idle'))?.title).toBe('Claude finished')
+    expect(notifyText('working', s('waiting'))?.title).toBe('Claude needs you')
+    expect(notifyText('idle', s('waiting'))?.body).toBe('Fix login')
+    expect(notifyText('waiting', s('waiting'))).toBeNull()
+    expect(notifyText('waiting', s('idle'))).toBeNull() // answered, nothing was done yet
+    expect(notifyText('working', s('exited'))).toBeNull()
+    expect(notifyText('idle', s('working'))).toBeNull()
   })
 })

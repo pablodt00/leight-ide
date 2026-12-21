@@ -236,6 +236,30 @@ export function SettingsView() {
           </div>
           <div class="card setting">
             <div class="grow">
+              <b>Notifications</b>
+              <div class="muted">
+                A desktop notification when a session finishes or needs you, while Leight is not the
+                focused window.
+              </div>
+            </div>
+            <Toggle
+              label="Notifications"
+              value={s.settings.notify ? 'on' : 'off'}
+              options={[
+                ['on', 'On'],
+                ['off', 'Off'],
+              ]}
+              onChange={(v) => {
+                const next = { ...s.settings, notify: v === 'on' }
+                window.leight.settings.set(next).then(
+                  () => set({ settings: next }),
+                  (e) => setErr(errorText(e)),
+                )
+              }}
+            />
+          </div>
+          <div class="card setting">
+            <div class="grow">
               <b>Duel opponent</b>
               <div class="muted">Model for the second Claude when you tick Agent duel</div>
             </div>
