@@ -82,6 +82,7 @@ The text and data in the screens are invented examples. The terminal area is the
 - Changed files with status and +/- counts, updated by file watching (no polling; ignore `.git` and `node_modules`, respect `.gitignore`).
 - Click a file for its diff against HEAD (for a worktree session, against its starting commit).
 - Handle new, deleted, renamed, binary and very large files.
+- Review comments: a "+" on each code line opens a note box. Notes are kept in the panel (not saved to disk); "Send to agent" types them all as one message (file, line, code, comment) into the session's terminal without pressing Enter. Not offered in duel diffs.
 
 ### 6.3 Editor (screen 7)
 

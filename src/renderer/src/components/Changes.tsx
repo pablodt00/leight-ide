@@ -1,17 +1,27 @@
-import { Component } from 'preact'
+import { Component, Fragment } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { parsePatch } from '../diff'
 import { Banner, Spinner } from './common'
 import { openChanged } from '../editor'
 import { changesFor, errorText, sameFiles, useStore } from '../store'
 import { PanelToggle, Splitter } from './Splitter'
+import type { Note } from '../review'
+import { sendReviewNotes } from '../actions'
 import type { ChangedFile, FileDiff } from '../../../shared/api'
 
 const MAX_LINES = 1500 // more than this is shown on request: a huge diff would freeze the window
 
-function DiffBody(props: { diff: FileDiff; file?: ChangedFile }) {
-  const { diff, file } = props
+// Inline review comments: when given, each code line gets a "+" button that opens a note box.
+export interface Notes {
+  list: Note[]
+  save: (n: Note) => void
+  remove: (n: Note) => void
+}
+
+function DiffBody(props: { diff: FileDiff; file?: ChangedFile; notes?: Notes }) {
+  const { diff, file, notes } = props
   const [limit, setLimit] = useState(MAX_LINES)
+  const [draft, setDraft] = useState<number | null>(null) // index of the line being commented
   const lines = useMemo(() => parsePatch(diff.patch), [diff.patch])
   if (diff.binary) return <p class="empty pad">Binary file</p>
   if (diff.tooLarge) return <p class="empty pad">Too large to show</p>
@@ -27,17 +37,89 @@ function DiffBody(props: { diff: FileDiff; file?: ChangedFile }) {
     )
   return (
     <div class="diff" role="region" aria-label={`Diff of ${diff.path}`}>
-      {lines.slice(0, limit).map((l, i) => (
-        <div class={`ln ${l.kind}`} key={i}>
-          <i aria-hidden="true">{l.no ?? ''}</i>
-          <span class="sign" aria-hidden="true">
-            {l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : ''}
-          </span>
-          <span class="code">{l.text || ' '}</span>
-          {l.kind === 'add' && <span class="sr">added</span>}
-          {l.kind === 'del' && <span class="sr">removed</span>}
-        </div>
-      ))}
+      {lines.slice(0, limit).map((l, i) => {
+        const canNote =
+          notes && l.no !== null && (l.kind === 'add' || l.kind === 'del' || l.kind === 'ctx')
+        const mk = (text: string): Note => ({
+          file: diff.path,
+          line: l.no!,
+          removed: l.kind === 'del',
+          code: l.text,
+          text,
+        })
+        const note = canNote
+          ? notes.list.find(
+              (n) => n.file === diff.path && n.line === l.no && n.removed === (l.kind === 'del'),
+            )
+          : undefined
+        return (
+          <Fragment key={i}>
+            <div class={`ln ${l.kind}`}>
+              {notes && (
+                <button
+                  type="button"
+                  class="cbtn"
+                  hidden={!canNote}
+                  aria-label={`Comment on line ${l.no}`}
+                  onClick={() => setDraft(i)}
+                >
+                  +
+                </button>
+              )}
+              <i aria-hidden="true">{l.no ?? ''}</i>
+              <span class="sign" aria-hidden="true">
+                {l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : ''}
+              </span>
+              <span class="code">{l.text || ' '}</span>
+              {l.kind === 'add' && <span class="sr">added</span>}
+              {l.kind === 'del' && <span class="sr">removed</span>}
+            </div>
+            {note && draft !== i && (
+              <div class="note">
+                <span class="grow">{note.text}</span>
+                <button type="button" class="btn sm" onClick={() => setDraft(i)}>
+                  Edit
+                </button>
+                <button type="button" class="btn sm" onClick={() => notes!.remove(note)}>
+                  Remove
+                </button>
+              </div>
+            )}
+            {canNote && draft === i && (
+              <form
+                class="note"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  const t = new FormData(e.currentTarget as HTMLFormElement).get('t')
+                  if (typeof t === 'string' && t.trim()) notes.save(mk(t.trim()))
+                  else if (note) notes.remove(note)
+                  setDraft(null)
+                }}
+              >
+                <textarea
+                  name="t"
+                  class="grow"
+                  rows={2}
+                  aria-label={`Comment on line ${l.no}`}
+                  defaultValue={note?.text ?? ''}
+                  ref={(el) => el?.focus()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') setDraft(null)
+                    else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey))
+                      e.currentTarget.form?.requestSubmit()
+                  }}
+                />
+                <button type="submit" class="btn sm">
+                  Save
+                </button>
+                <button type="button" class="btn sm" onClick={() => setDraft(null)}>
+                  Cancel
+                </button>
+              </form>
+            )}
+          </Fragment>
+        )
+      })}
       {lines.length > limit && (
         <button type="button" class="btn sm more" onClick={() => setLimit(limit + 5000)}>
           Show {Math.min(5000, lines.length - limit)} more lines ({lines.length - limit} hidden)
@@ -48,9 +130,13 @@ function DiffBody(props: { diff: FileDiff; file?: ChangedFile }) {
 }
 
 // Re-renders only for a different diff object (useDiff keeps the old one when nothing changed).
-export class DiffLines extends Component<{ diff: FileDiff; file?: ChangedFile }> {
-  shouldComponentUpdate(n: { diff: FileDiff; file?: ChangedFile }) {
-    return n.diff !== this.props.diff || n.file?.status !== this.props.file?.status
+export class DiffLines extends Component<{ diff: FileDiff; file?: ChangedFile; notes?: Notes }> {
+  shouldComponentUpdate(n: { diff: FileDiff; file?: ChangedFile; notes?: Notes }) {
+    return (
+      n.diff !== this.props.diff ||
+      n.file?.status !== this.props.file?.status ||
+      n.notes?.list !== this.props.notes?.list
+    )
   }
   render() {
     return <DiffBody key={this.props.diff.path} {...this.props} />
@@ -166,6 +252,17 @@ export function ChangesPanel(props: {
   const [err, setErr] = useState<string | null>(null)
   const [path, setPath] = useState<string | null>(null)
   const [hidden, setHidden] = useState<string | null>(null) // an error the user dismissed
+  const [notes, setNotes] = useState<Note[]>([])
+  useEffect(() => setNotes([]), [props.sessionId])
+  const same = (a: Note, b: Note) =>
+    a.file === b.file && a.line === b.line && a.removed === b.removed
+  const noteApi: Notes | undefined = props.sessionId
+    ? {
+        list: notes,
+        save: (n) => setNotes((l) => [...l.filter((x) => !same(x, n)), n]),
+        remove: (n) => setNotes((l) => l.filter((x) => !same(x, n))),
+      }
+    : undefined
   useEffect(() => {
     let live = true
     changesFor(props.sessionId).then(
@@ -223,8 +320,31 @@ export function ChangesPanel(props: {
                   </button>
                 )}
               </div>
+              {props.sessionId && notes.length > 0 && (
+                <div class="pathbar row-gap">
+                  <span class="grow">
+                    {notes.length} comment{notes.length === 1 ? '' : 's'}
+                  </span>
+                  <button type="button" class="btn sm" onClick={() => setNotes([])}>
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    class="btn sm"
+                    onClick={() =>
+                      void sendReviewNotes(props.sessionId!, notes).then((ok) => ok && setNotes([]))
+                    }
+                  >
+                    Send to agent
+                  </button>
+                </div>
+              )}
               <div class="scroll">
-                {diff ? <DiffLines diff={diff} file={cur} /> : !diffErr && <Spinner />}
+                {diff ? (
+                  <DiffLines diff={diff} file={cur} notes={noteApi} />
+                ) : (
+                  !diffErr && <Spinner />
+                )}
               </div>
             </>
           )

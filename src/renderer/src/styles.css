@@ -810,6 +810,42 @@ input[type='checkbox'] {
 .ln.meta {
   color: var(--muted);
 }
+.ln .cbtn {
+  width: 18px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  cursor: pointer;
+  opacity: 0;
+}
+.ln:hover .cbtn,
+.cbtn:focus-visible {
+  opacity: 1;
+}
+.note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 2px 16px 4px 66px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--selected);
+  font: 12.5px/1.4 var(--sans, inherit);
+  white-space: normal;
+  min-width: 260px;
+}
+.note textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--bg, transparent);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  resize: vertical;
+}
 .ln .code {
   padding-right: 16px;
 }
