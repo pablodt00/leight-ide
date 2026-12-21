@@ -1,4 +1,4 @@
-import { BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
+import { BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } from 'electron'
 import { stat } from 'node:fs/promises'
 import { basename, isAbsolute, join } from 'node:path'
 import type { Project, Settings } from '../shared/api'
@@ -16,6 +16,7 @@ import {
   getAlwaysSkills,
   getInstructions,
   getSaved,
+  cleanTheme,
   getSettings,
   getSkillDefaults,
   setAlwaysSkills,
@@ -367,13 +368,17 @@ export function registerIpc(win: BrowserWindow) {
   })
 
   h('settings:get', () => getSettings())
-  h('settings:set', (s: Settings) =>
-    setSettings({
+  h('settings:set', async (s: Settings) => {
+    const theme = cleanTheme(s?.theme)
+    await setSettings({
       duelModel: str(s?.duelModel, 64),
       reviewModel: str(s?.reviewModel, 64),
       polish: s?.polish === 'off' ? 'off' : 'auto',
-    }),
-  )
+      theme,
+    })
+    // prefers-color-scheme, and so the CSS, the terminal and the editor, follows this live.
+    nativeTheme.themeSource = theme
+  })
 
   return {
     dispose() {

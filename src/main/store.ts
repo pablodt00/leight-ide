@@ -30,14 +30,18 @@ export async function writeJsonAtomic(file: string, data: unknown): Promise<void
   }
 }
 
+export const cleanTheme = (v: unknown): Settings['theme'] =>
+  v === 'light' || v === 'dark' ? v : 'system'
+
 // A model value ends up as a CLI argument: refuse anything that could read as a flag.
 const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,63}$/
 export function cleanSettings(s: Settings): Settings {
   const polish = s?.polish === 'off' ? 'off' : 'auto'
+  const theme = cleanTheme(s?.theme)
   const ok = (v: unknown) => typeof v === 'string' && (v === '' || MODEL.test(v))
   if (!ok(s?.duelModel) || !ok(s?.reviewModel))
     throw new Error('Model names use letters, digits and . _ : - only')
-  return { duelModel: s.duelModel, reviewModel: s.reviewModel, polish }
+  return { duelModel: s.duelModel, reviewModel: s.reviewModel, polish, theme }
 }
 
 const settingsFile = (dir = configDir()) => join(dir, 'settings.json')
@@ -49,6 +53,7 @@ export async function getSettings(dir?: string): Promise<Settings> {
     duelModel: s.duelModel ?? '',
     reviewModel: s.reviewModel ?? '',
     polish: s.polish === 'off' ? 'off' : 'auto',
+    theme: cleanTheme(s.theme),
   }
 }
 export const setSettings = (s: Settings, dir?: string) =>

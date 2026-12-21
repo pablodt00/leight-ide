@@ -149,7 +149,7 @@ export function SettingsView() {
     setSaving(true)
     setErr(null)
     try {
-      const next = { duelModel: duel.trim(), reviewModel: review.trim(), polish }
+      const next = { ...s.settings, duelModel: duel.trim(), reviewModel: review.trim(), polish }
       await window.leight.settings.set(next)
       set({ settings: next })
       for (const [k, t] of Object.entries(drafts)) {
@@ -188,6 +188,30 @@ export function SettingsView() {
           <h1>Settings</h1>
           <p class="muted">Set these once. Sessions use them until you change them.</p>
           {err && <Banner area="app" text={err} onDismiss={() => setErr(null)} />}
+          <div class="card setting">
+            <div class="grow">
+              <b>Theme</b>
+              <div class="muted">
+                Follow the system, or always use light or dark. Applies at once.
+              </div>
+            </div>
+            <Toggle
+              label="Theme"
+              value={s.settings.theme}
+              options={[
+                ['system', 'System'],
+                ['light', 'Light'],
+                ['dark', 'Dark'],
+              ]}
+              onChange={(theme) => {
+                const next = { ...s.settings, theme }
+                window.leight.settings.set(next).then(
+                  () => set({ settings: next }),
+                  (e) => setErr(errorText(e)),
+                )
+              }}
+            />
+          </div>
           <div class="card setting">
             <div class="grow">
               <b>Duel opponent</b>
