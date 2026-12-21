@@ -1,5 +1,5 @@
 // Loaded with import() the first time the Editor view is shown.
-import { Compartment, EditorState, type Extension } from '@codemirror/state'
+import { Compartment, EditorState } from '@codemirror/state'
 import {
   EditorView,
   drawSelection,
@@ -15,12 +15,7 @@ import {
   syntaxHighlighting,
 } from '@codemirror/language'
 import { unifiedMergeView } from '@codemirror/merge'
-import { javascript } from '@codemirror/lang-javascript'
-import { json } from '@codemirror/lang-json'
-import { markdown } from '@codemirror/lang-markdown'
-import { css } from '@codemirror/lang-css'
-import { html } from '@codemirror/lang-html'
-import { python } from '@codemirror/lang-python'
+import { language } from '../lang'
 import { tags as t } from '@lezer/highlight'
 import { detectEol } from '../eol'
 
@@ -63,19 +58,6 @@ const highlight = HighlightStyle.define([
   { tag: [t.heading], color: 'var(--text)', fontWeight: '600' },
   { tag: [t.link, t.url], color: 'var(--accent-text)' },
 ])
-
-function language(path: string): Extension {
-  const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase()
-  if (['ts', 'tsx', 'mts', 'cts'].includes(ext))
-    return javascript({ typescript: true, jsx: ext === 'tsx' })
-  if (['js', 'jsx', 'mjs', 'cjs'].includes(ext)) return javascript({ jsx: true })
-  if (ext === 'json') return json()
-  if (ext === 'md') return markdown()
-  if (ext === 'css') return css()
-  if (['html', 'htm'].includes(ext)) return html()
-  if (ext === 'py') return python()
-  return []
-}
 
 export interface Handle {
   setDoc(path: string, text: string): void
