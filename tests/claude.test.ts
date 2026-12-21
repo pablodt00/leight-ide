@@ -392,8 +392,14 @@ describe('store', () => {
   const dir = () => mkdtempSync(join(tmpdir(), 'leight-store-'))
   it('writes private files atomically and validates models', async () => {
     const d = dir()
-    await setSettings({ duelModel: 'opus', reviewModel: '', polish: 'off' }, d)
-    expect(await getSettings(d)).toEqual({ duelModel: 'opus', reviewModel: '', polish: 'off' })
+    await setSettings({ duelModel: 'opus', reviewModel: '', polish: 'off', theme: 'dark' }, d)
+    expect(await getSettings(d)).toEqual({
+      duelModel: 'opus',
+      reviewModel: '',
+      polish: 'off',
+      theme: 'dark',
+    })
+    expect((await getSettings(dir())).theme).toBe('system')
     expect((await getSettings(dir())).polish).toBe('auto') // on unless turned off
     expect(statSync(join(d, 'settings.json')).mode & 0o777).toBe(0o600)
     expect(readdirSync(d).filter((f) => f.endsWith('.tmp'))).toEqual([])
@@ -402,9 +408,12 @@ describe('store', () => {
         duelModel: '--dangerously-skip-permissions',
         reviewModel: '',
         polish: 'auto',
+        theme: 'system',
       }),
     ).toThrow()
-    expect(() => cleanSettings({ duelModel: 'a b', reviewModel: '', polish: 'auto' })).toThrow()
+    expect(() =>
+      cleanSettings({ duelModel: 'a b', reviewModel: '', polish: 'auto', theme: 'system' }),
+    ).toThrow()
   })
   it('saves, replaces and removes sessions', async () => {
     const d = dir()

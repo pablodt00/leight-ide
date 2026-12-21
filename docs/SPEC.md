@@ -46,7 +46,7 @@ The first version supports Claude Code only. This section overrides every mentio
 
 ## 5. Design tokens
 
-Flush panels separated by 1px rules, near-square corners, no shadows except menus and dialogs. The theme follows the system (light or dark). Tokens are in `styles.css`.
+Flush panels separated by 1px rules, near-square corners, no shadows except menus and dialogs. The theme follows the system (light or dark) unless the user picks Light or Dark in Settings. Tokens are in `styles.css`.
 
 | Token                              | Light                       | Dark                        |
 | ---------------------------------- | --------------------------- | --------------------------- |

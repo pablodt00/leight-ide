@@ -84,6 +84,8 @@ export interface Settings {
   reviewModel: string
   // Commit and PR text is rewritten with a humanizer skill when one is installed (auto) or left as is.
   polish: 'auto' | 'off'
+  // Follow the OS (default) or force light or dark.
+  theme: 'system' | 'light' | 'dark'
 }
 
 export interface Finding {

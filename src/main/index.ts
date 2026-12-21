@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, nativeTheme, session } from 'electron'
 import { join } from 'node:path'
 import { contentSecurityPolicy } from './csp'
 import { registerIpc } from './ipc'
+import { getSettings } from './store'
 import { fixPath } from './shellpath'
 import { sweepStale } from './spool'
 
@@ -77,7 +78,7 @@ app.on('second-instance', () => {
 })
 
 // The PATH must be fixed before anything looks for claude or git.
-void Promise.all([app.whenReady(), fixPath()]).then(() => {
+void Promise.all([app.whenReady(), fixPath()]).then(async () => {
   // The page needs no camera, notifications, clipboard reads or anything else that asks.
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, done) => done(false))
   session.defaultSession.setPermissionCheckHandler(() => false)
@@ -90,6 +91,7 @@ void Promise.all([app.whenReady(), fixPath()]).then(() => {
       },
     })
   })
+  nativeTheme.themeSource = (await getSettings()).theme
   createWindow()
 })
 

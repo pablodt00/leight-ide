@@ -103,7 +103,7 @@ let state: State = {
   instructions: null,
   gitStatus: null,
   files: [],
-  settings: { duelModel: '', reviewModel: '', polish: 'auto' },
+  settings: { duelModel: '', reviewModel: '', polish: 'auto', theme: 'system' },
   duels: {},
   reviews: {},
   limits: null,
