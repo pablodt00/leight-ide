@@ -43,7 +43,7 @@ function ActiveRow(props: { s: Session; on: boolean }) {
         <button
           type="button"
           class="s-main"
-          title={`${s.title}, ${who(s)}, ${stateLabel(s.state)}`}
+          title={`${s.title}, ${who(s)}, ${stateLabel(s.state)}${costOf(s) && `, ${costOf(s)}`}`}
           aria-current={props.on}
           onClick={() => select(s.id)}
           onDblClick={() => setEditing(true)}
@@ -52,6 +52,7 @@ function ActiveRow(props: { s: Session; on: boolean }) {
           <b class="trunc">{s.title}</b>
           <small class="trunc">
             {who(s)}, {stateLabel(s.state)}
+            {costOf(s) && `, ${costOf(s)}`}
           </small>
         </button>
       )}
@@ -113,6 +114,10 @@ function DuelRow(props: { g: Group; on: boolean }) {
 // Both sides of a duel get the same title from Claude, so say which one this is.
 const who = (s: { side: 'a' | 'b' | null }) =>
   s.side ? `Claude, duel ${s.side.toUpperCase()}` : 'Claude'
+
+// Claude's own estimate, so it is shown with a "~". Hidden until the status line reports one.
+const costOf = (s: { cost?: number | null }) =>
+  typeof s.cost === 'number' ? `~$${s.cost < 10 ? s.cost.toFixed(2) : s.cost.toFixed(0)}` : ''
 
 export function Rail() {
   const s = useStore(

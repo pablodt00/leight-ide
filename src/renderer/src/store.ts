@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { applySaved, load as loadPanels, type PanelId } from './panels'
 import type { FindingItem } from './review'
+import type { PrInfo } from '../../shared/pr'
 import { h, type ComponentChildren } from 'preact'
 import type {
   ChangedFile,
@@ -79,9 +80,10 @@ export interface State {
   activeTab: string | null
   commitMessage: string
   prText: string
-  gitBusy: '' | 'commit' | 'pull' | 'push' | 'genCommit' | 'genPr'
+  gitBusy: '' | 'commit' | 'pull' | 'push' | 'genCommit' | 'genPr' | 'prCreate' | 'prStatus'
   gitInfo: string | null
   prLink: string | null // from the last push
+  pr: PrInfo | null // the branch's pull request, once read through gh
   formatSource: FormatSource
   collapsed: Record<PanelId, boolean>
 }
@@ -103,7 +105,7 @@ let state: State = {
   instructions: null,
   gitStatus: null,
   files: [],
-  settings: { duelModel: '', reviewModel: '', polish: 'auto', theme: 'system' },
+  settings: { duelModel: '', reviewModel: '', polish: 'auto', theme: 'system', notify: true },
   duels: {},
   reviews: {},
   limits: null,
@@ -119,6 +121,7 @@ let state: State = {
   gitBusy: '',
   gitInfo: null,
   prLink: null,
+  pr: null,
   formatSource: 'default',
   collapsed: { rail: false, aside: false, tree: false, commit: false, ...loadPanels().collapsed },
 }
@@ -386,6 +389,7 @@ export async function enterProject(p: Project): Promise<void> {
     saved: [],
     gitInfo: null,
     prLink: null,
+    pr: null,
     newSession: false,
     newPrompt: '',
   })

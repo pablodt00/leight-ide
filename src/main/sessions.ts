@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type {
+  AgentState,
   ChangedFile,
   Duel,
   DuelSide,
@@ -65,13 +66,29 @@ export async function pruneMerges(root = join(dataDir(), 'merges'), days = 14): 
 export const inferState = (now: number, lastData: number): 'working' | 'idle' =>
   now - lastData < 2500 ? 'working' : 'idle'
 
+// What to tell the user about a state change, or null. Only "finished" (working to idle) and
+// "needs you" are worth interrupting for; starting up or exiting are not.
+export function notifyText(
+  prev: AgentState,
+  s: { title: string; state: AgentState },
+): { title: string; body: string } | null {
+  if (s.state === 'waiting' && prev !== 'waiting')
+    return { title: 'Claude needs you', body: s.title }
+  if (s.state === 'idle' && prev === 'working') return { title: 'Claude finished', body: s.title }
+  return null
+}
+
 export const titleFrom = (prompt: string) => {
   const line = prompt.split('\n').find((l) => l.trim()) ?? 'Session'
   const t = line.trim().replace(/\s+/g, ' ')
   return t.length > 48 ? t.slice(0, 47) + '…' : t
 }
 
-export function createManager(send: (channel: string, ...args: unknown[]) => void, spool: string) {
+export function createManager(
+  send: (channel: string, ...args: unknown[]) => void,
+  spool: string,
+  notify: (title: string, body: string) => void = () => undefined,
+) {
   pruneMerges().catch(() => undefined)
   const live = new Map<string, Live>()
   const duels = new Map<string, DuelRec>()
@@ -92,10 +109,12 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
       if (now - l.born < GRACE) continue
       const next = inferState(now, l.lastData)
       if (next === l.s.state) continue
+      const prev = l.s.state
       l.s.state = next
       if (next === 'idle') l.finishedAt ??= now
       else l.finishedAt = null
       emit(l)
+      alert(prev, l)
       if (l.s.duelId) notifyDuel(l.s.duelId)
     }
     if (!any && timer) {
@@ -110,6 +129,10 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
   }
 
   const emit = (l: Live) => send('sessions:state', l.s)
+  const alert = (prev: AgentState, l: Live) => {
+    const n = notifyText(prev, l.s)
+    if (n) notify(n.title, n.body)
+  }
   const need = () => {
     if (!project) throw new Error('Open a project first')
     return project
@@ -614,10 +637,12 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
       l.hooked = true
       const st = claude.stateFromHook(e)
       if (!st || l.s.state === 'exited') return
+      const prev = l.s.state
       l.s.state = st
       if (st === 'idle') l.finishedAt ??= Date.now()
       else l.finishedAt = null
       emit(l)
+      alert(prev, l)
       if (l.s.duelId) notifyDuel(l.s.duelId)
     },
     onStatus(id: string, status: Record<string, unknown>) {
@@ -633,7 +658,10 @@ export function createManager(send: (channel: string, ...args: unknown[]) => voi
       const tok = claude.tokensFromStatus(status)
       const t = l.renamed ? null : claude.titleFromStatus(status)
       const sameTokens = tok?.used === l.s.tokens?.used && tok?.size === l.s.tokens?.size
-      if (c === l.s.context && sameTokens && (!t || t === l.s.title)) return
+      const cost = claude.costFromStatus(status)
+      if (c === l.s.context && sameTokens && cost === (l.s.cost ?? null) && (!t || t === l.s.title))
+        return
+      l.s.cost = cost
       l.s.context = c
       l.s.tokens = tok
       if (t) l.s.title = t

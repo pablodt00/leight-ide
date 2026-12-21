@@ -187,6 +187,12 @@ export function limitsFromStatus(s: {
     : null
 }
 
+// Claude's own running cost estimate for the session. Null when absent: never computed here.
+export function costFromStatus(s: { cost?: { total_cost_usd?: unknown } }): number | null {
+  const c = s?.cost?.total_cost_usd
+  return typeof c === 'number' && Number.isFinite(c) && c >= 0 ? c : null
+}
+
 // The numbers behind the context percentage, for a tooltip.
 export function tokensFromStatus(s: {
   context_window?: { total_input_tokens?: unknown; context_window_size?: unknown }

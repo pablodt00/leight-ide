@@ -48,6 +48,7 @@ const api = {
     onChanged: on('changes:changed'),
   },
   files: { read: call('files:read'), write: call('files:write'), show: call('files:show') },
+  pr: { status: call('pr:status'), create: call('pr:create') },
   git: {
     status: call('git:status'),
     branches: call('git:branches'),
@@ -74,6 +75,7 @@ const api = {
     discard: call('duel:discard'),
   },
   instructions: { get: call('instructions:get'), set: call('instructions:set') },
+  templates: { get: call('templates:get'), set: call('templates:set') },
   skills: {
     list: call('skills:list'),
     defaults: call('skills:defaults'),

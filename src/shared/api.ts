@@ -1,4 +1,5 @@
 // The contract between main (Node) and renderer (UI). Both sides import only types from here.
+import type { PrInfo } from './pr'
 // Main implements it in src/main/ipc.ts; preload exposes it as window.leight.
 
 export type AgentState = 'working' | 'waiting' | 'idle' | 'exited'
@@ -25,6 +26,7 @@ export interface Session {
   state: AgentState
   context: number | null // percent of context window used, null when unknown (never estimated)
   tokens?: { used: number; size: number } // behind the percentage, when reported
+  cost?: number | null // USD, Claude's own client-side estimate from the status line; never computed here
   startedAt: number
   duelId: string | null
   side: 'a' | 'b' | null
@@ -86,6 +88,8 @@ export interface Settings {
   polish: 'auto' | 'off'
   // Follow the OS (default) or force light or dark.
   theme: 'system' | 'light' | 'dark'
+  // Desktop notification when a session finishes or needs you while Leight is not the focused window.
+  notify: boolean
 }
 
 export interface Finding {
@@ -185,6 +189,11 @@ export interface LeightApi {
     ): Promise<{ ok: true; mtimeMs: number } | { ok: false; conflict: true; diskText: string }>
     show(path: string, rev: string): Promise<string> // file content at a revision, '' if absent
   }
+  pr: {
+    // Through the GitHub CLI (gh), which holds the sign-in. null = the branch has no pull request.
+    status(sessionId: string | null): Promise<PrInfo | null>
+    create(sessionId: string | null, text: string): Promise<PrInfo> // first line = title
+  }
   git: {
     status(): Promise<GitStatus>
     branches(): Promise<{ current: string; branches: string[] }> // local branches, newest first
@@ -238,6 +247,12 @@ export interface LeightApi {
     // Kept in Leight's config folder, never in the repository.
     get(scope: 'global' | 'project'): Promise<string>
     set(scope: 'global' | 'project', text: string): Promise<void>
+  }
+  templates: {
+    // Your own session templates (name + prompt), global or for this project. Kept in Leight's
+    // config folder, never in the repository. Built-in ones live in the renderer.
+    get(scope: 'global' | 'project'): Promise<Array<{ name: string; prompt: string }>>
+    set(scope: 'global' | 'project', list: Array<{ name: string; prompt: string }>): Promise<void>
   }
   skills: {
     // Skills and commands Claude can run: the CLI's own list (user and plugins), plus the open
