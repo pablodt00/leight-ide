@@ -41,7 +41,13 @@ export function cleanSettings(s: Settings): Settings {
   const ok = (v: unknown) => typeof v === 'string' && (v === '' || MODEL.test(v))
   if (!ok(s?.duelModel) || !ok(s?.reviewModel))
     throw new Error('Model names use letters, digits and . _ : - only')
-  return { duelModel: s.duelModel, reviewModel: s.reviewModel, polish, theme }
+  return {
+    duelModel: s.duelModel,
+    reviewModel: s.reviewModel,
+    polish,
+    theme,
+    notify: s?.notify !== false,
+  }
 }
 
 const settingsFile = (dir = configDir()) => join(dir, 'settings.json')
@@ -54,6 +60,7 @@ export async function getSettings(dir?: string): Promise<Settings> {
     reviewModel: s.reviewModel ?? '',
     polish: s.polish === 'off' ? 'off' : 'auto',
     theme: cleanTheme(s.theme),
+    notify: s.notify !== false, // on unless turned off
   }
 }
 export const setSettings = (s: Settings, dir?: string) =>

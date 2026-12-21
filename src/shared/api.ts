@@ -25,6 +25,7 @@ export interface Session {
   state: AgentState
   context: number | null // percent of context window used, null when unknown (never estimated)
   tokens?: { used: number; size: number } // behind the percentage, when reported
+  cost?: number | null // USD, Claude's own client-side estimate from the status line; never computed here
   startedAt: number
   duelId: string | null
   side: 'a' | 'b' | null
@@ -86,6 +87,8 @@ export interface Settings {
   polish: 'auto' | 'off'
   // Follow the OS (default) or force light or dark.
   theme: 'system' | 'light' | 'dark'
+  // Desktop notification when a session finishes or needs you while Leight is not the focused window.
+  notify: boolean
 }
 
 export interface Finding {
