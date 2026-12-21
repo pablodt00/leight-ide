@@ -55,9 +55,9 @@ The product spec is in [docs/SPEC.md](docs/SPEC.md), the screens in `docs/design
 - Open a folder that holds several repositories and choose "Work in all": Claude runs in that folder, Changes lists every repo with paths like `api/src/x.ts`, and a repository picker in the header sets which one Git and branches act on. The agent duel needs a single repository.
 - New session can start from a template (built-in ones such as Review PR or Fix CI, or your own from Settings, with `{{placeholders}}` to fill in).
 - New session can start with skills (sent as slash commands before your prompt), and Settings has standing instructions added to every session's system prompt and first prompt, globally or per project.
+- Theme follows the system; Settings can force Light or Dark. The editor follows it live. In the editor, arrow keys move between open tabs.
 - Pull requests use the GitHub CLI (`gh`, run `gh auth login` once): open a PR from the Git view, check its CI and review comments, and send failing checks or comments to the session to fix.
 - The sessions list shows each session's state and Claude's own cost estimate. A desktop notification tells you when a session finishes or needs you while Leight is in the background (Settings, Notifications).
-- Theme follows the system; Settings can force Light or Dark.
 - Generated commit and PR text is passed through a "humanizer" skill if you have one installed (Settings, Polish generated text).
 - One Leight window at a time. Closing it with unsaved editor tabs asks first. The `.deb` sets up Electron's sandbox helper; Leight refuses to start with `--no-sandbox`.
 - Rendering is in software to save memory. Set `LEIGHT_GPU=1` to turn hardware acceleration back on.

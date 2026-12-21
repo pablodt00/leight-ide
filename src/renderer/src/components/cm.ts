@@ -19,31 +19,35 @@ import { language } from '../lang'
 import { tags as t } from '@lezer/highlight'
 import { detectEol } from '../eol'
 
-const theme = EditorView.theme(
-  {
-    '&': {
-      height: '100%',
-      maxHeight: '100%',
-      backgroundColor: 'var(--panel)',
-      color: 'var(--text)',
-      fontSize: '12.5px',
-    },
-    '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '23px', overflow: 'auto' },
-    '.cm-gutters': { backgroundColor: 'var(--panel)', color: 'var(--muted)', border: 'none' },
-    '.cm-activeLine': { backgroundColor: 'var(--selected)' },
-    '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--text)' },
-    '&.cm-focused': { outline: 'none' },
-    '.cm-cursor': { borderLeftColor: 'var(--accent-text)' },
-    '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground':
-      {
-        backgroundColor: 'var(--sel-bg)',
+// `dark` only picks CodeMirror's own light/dark base rules; the colours are CSS variables.
+const makeTheme = (dark: boolean) =>
+  EditorView.theme(
+    {
+      '&': {
+        height: '100%',
+        maxHeight: '100%',
+        backgroundColor: 'var(--panel)',
+        color: 'var(--text)',
+        fontSize: '12.5px',
       },
-    '.cm-changedLine': { backgroundColor: 'var(--added)' },
-    '.cm-deletedChunk': { backgroundColor: 'var(--removed)' },
-    '.cm-insertedLine, .cm-deletedLine': { backgroundColor: 'transparent' },
-  },
-  { dark: matchMedia('(prefers-color-scheme: dark)').matches },
-)
+      '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '23px', overflow: 'auto' },
+      '.cm-gutters': { backgroundColor: 'var(--panel)', color: 'var(--muted)', border: 'none' },
+      '.cm-activeLine': { backgroundColor: 'var(--selected)' },
+      '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--text)' },
+      '&.cm-focused': { outline: 'none' },
+      '.cm-cursor': { borderLeftColor: 'var(--accent-text)' },
+      '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground':
+        {
+          backgroundColor: 'var(--sel-bg)',
+        },
+      '.cm-changedLine': { backgroundColor: 'var(--added)' },
+      '.cm-deletedChunk': { backgroundColor: 'var(--removed)' },
+      '.cm-insertedLine, .cm-deletedLine': { backgroundColor: 'transparent' },
+    },
+    { dark },
+  )
+const scheme = matchMedia('(prefers-color-scheme: dark)')
+const currentTheme = () => makeTheme(scheme.matches)
 const highlight = HighlightStyle.define([
   { tag: [t.keyword, t.operatorKeyword, t.modifier], color: 'var(--syn-keyword)' },
   { tag: [t.string, t.special(t.string)], color: 'var(--syn-string)' },
@@ -72,6 +76,7 @@ export function createEditor(
   cb: { onChange(doc: { toString(): string }): void; onSave(): void },
 ): Handle {
   const diffSlot = new Compartment()
+  const themeSlot = new Compartment()
   const make = (path: string, text: string) =>
     EditorState.create({
       doc: text,
@@ -84,7 +89,7 @@ export function createEditor(
         indentOnInput(),
         bracketMatching(),
         syntaxHighlighting(highlight),
-        theme,
+        themeSlot.of(currentTheme()),
         language(path),
         diffSlot.of([]),
         keymap.of([
@@ -105,6 +110,8 @@ export function createEditor(
   const scrolls = new Map<string, number>()
   const states = new Map<string, EditorState>()
   let cur = ''
+  const retheme = () => view.dispatch({ effects: themeSlot.reconfigure(currentTheme()) })
+  scheme.addEventListener('change', retheme)
   return {
     setDoc: (path, text) => {
       if (cur) {
@@ -113,7 +120,12 @@ export function createEditor(
       }
       cur = path
       const saved = states.get(path)
-      view.setState(saved && saved.sliceDoc() === text ? saved : make(path, text))
+      // a saved state may predate a theme change
+      view.setState(
+        saved && saved.sliceDoc() === text
+          ? saved.update({ effects: themeSlot.reconfigure(currentTheme()) }).state
+          : make(path, text),
+      )
       const top = scrolls.get(path) ?? 0
       view.scrollDOM.scrollTop = top
       // the new content is measured on the next frame; set it again once the height is known
@@ -129,6 +141,9 @@ export function createEditor(
         ),
       }),
     focus: () => view.focus(),
-    destroy: () => view.destroy(),
+    destroy: () => {
+      scheme.removeEventListener('change', retheme)
+      view.destroy()
+    },
   }
 }

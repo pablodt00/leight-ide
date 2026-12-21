@@ -348,13 +348,40 @@ export function EditorView() {
       <section class="pane grow editor-pane">
         <div class="head tabs">
           {s.treeCollapsed && <PanelToggle id="tree" name="file tree" side="left" />}
-          <div class="tablist" role="tablist" aria-label="Open files">
+          <div
+            class="tablist"
+            role="tablist"
+            aria-label="Open files"
+            onKeyDown={(e) => {
+              // Arrow keys move between tabs (roving tabindex); only the active tab is in the Tab order.
+              const i = s.tabs.findIndex((x) => x.path === s.activeTab)
+              const to =
+                e.key === 'ArrowRight'
+                  ? i + 1
+                  : e.key === 'ArrowLeft'
+                    ? i - 1
+                    : e.key === 'Home'
+                      ? 0
+                      : e.key === 'End'
+                        ? s.tabs.length - 1
+                        : null
+              if (to === null || !(e.target as HTMLElement).matches('[role=tab]')) return
+              e.preventDefault()
+              const next = s.tabs[(to + s.tabs.length) % s.tabs.length]
+              if (!next) return
+              set({ activeTab: next.path })
+              requestAnimationFrame(() =>
+                document.querySelector<HTMLElement>('.etab.on [role=tab]')?.focus(),
+              )
+            }}
+          >
             {s.tabs.map((t) => (
               <span class={t.path === s.activeTab ? 'etab on' : 'etab'} key={t.path}>
                 <button
                   type="button"
                   role="tab"
                   aria-selected={t.path === s.activeTab}
+                  tabIndex={t.path === s.activeTab ? 0 : -1}
                   onClick={() => set({ activeTab: t.path })}
                   title={t.path}
                 >
