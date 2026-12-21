@@ -1247,6 +1247,18 @@ select.field:focus {
 .pr-pane {
   flex: 1;
 }
+.prstatus {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.prstatus .row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
 .commit-files {
   max-height: none;
 }

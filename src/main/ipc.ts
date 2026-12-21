@@ -5,6 +5,7 @@ import type { Project, Settings } from '../shared/api'
 import * as claude from './agents/claude'
 import * as git from './git'
 import { isPrLink } from '../shared/prlink'
+import { prCreate, prStatus } from './pr'
 import { scanSecrets } from './secrets'
 import { createManager } from './sessions'
 import { findRepos } from './repos'
@@ -255,6 +256,8 @@ export function registerIpc(win: BrowserWindow) {
     if (!isPrLink(url)) throw new Error('Not a GitHub pull request link')
     await shell.openExternal(url)
   })
+  h('pr:status', (sid) => prStatus(target(sid).dir))
+  h('pr:create', (sid, text) => prCreate(target(sid).dir, str(text, 100_000)))
   h('git:generate', async (kind, sid, confirm) => {
     const k = kindOf(kind)
     const t = target(sid)

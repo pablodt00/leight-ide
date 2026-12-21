@@ -17,6 +17,7 @@ import {
   type View,
 } from './store'
 import { prLink } from '../../shared/prlink'
+import { commentsPrompt, failingChecksPrompt } from '../../shared/pr'
 import { setCollapsed, type PanelId } from './panels'
 import { mergeFindings, suggestionText, type FindingItem } from './review'
 import type { NeedsConfirm, ReviewResult, Session } from '../../shared/api'
@@ -346,6 +347,38 @@ export const push = () =>
     set({ gitInfo: out.trim() || 'Pushed.', prLink: prLink(out) })
     await refreshGit()
   })
+
+export const refreshPr = () =>
+  busy('prStatus', async () => {
+    set({ pr: await L().pr.status(get().selectedId) })
+  })
+
+export const createPr = (text: string) =>
+  busy('prCreate', async () => {
+    if (!text.trim())
+      throw new Error('Generate or write a description first. Its first line is the title.')
+    const ok = await askConfirm({
+      title: 'Open a pull request?',
+      body: 'The current branch must already be pushed. The first line of the description is the title.',
+      confirm: 'Open pull request',
+    })
+    if (!ok) return
+    set({ pr: await L().pr.create(get().selectedId, text), prLink: null })
+  })
+
+// Typed into the session's terminal, not submitted: the person reads it and presses Enter.
+export async function sendPrToSession(what: 'checks' | 'comments'): Promise<void> {
+  const { pr, selectedId } = get()
+  const text = pr && (what === 'checks' ? failingChecksPrompt(pr) : commentsPrompt(pr))
+  if (!text) return
+  if (!selectedId) return setError('git', 'Open a session first to send this to.')
+  try {
+    await L().sessions.sendText(selectedId, text)
+    go('agent')
+  } catch (e) {
+    fail('git', e)
+  }
+}
 
 // "Git: commit" from the palette: go to the message, never commit unseen.
 export function commitFocus(): void {

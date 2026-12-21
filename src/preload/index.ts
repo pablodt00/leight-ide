@@ -48,6 +48,7 @@ const api = {
     onChanged: on('changes:changed'),
   },
   files: { read: call('files:read'), write: call('files:write'), show: call('files:show') },
+  pr: { status: call('pr:status'), create: call('pr:create') },
   git: {
     status: call('git:status'),
     branches: call('git:branches'),
