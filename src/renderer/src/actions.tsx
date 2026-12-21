@@ -18,7 +18,13 @@ import {
 } from './store'
 import { prLink } from '../../shared/prlink'
 import { setCollapsed, type PanelId } from './panels'
-import { mergeFindings, suggestionText, type FindingItem } from './review'
+import {
+  mergeFindings,
+  reviewNotesText,
+  suggestionText,
+  type FindingItem,
+  type Note,
+} from './review'
 import type { NeedsConfirm, ReviewResult, Session } from '../../shared/api'
 
 const L = () => window.leight
@@ -261,6 +267,15 @@ export async function sendFinding(sessionId: string, item: FindingItem): Promise
     patchFinding(sessionId, item.id, { sentAt: Date.now() })
   } catch (e) {
     fail('agent', e)
+  }
+}
+export async function sendReviewNotes(sessionId: string, notes: Note[]): Promise<boolean> {
+  try {
+    await L().sessions.sendText(sessionId, reviewNotesText(notes))
+    return true
+  } catch (e) {
+    fail('agent', e)
+    return false
   }
 }
 export const dismissFinding = (sessionId: string, id: number) =>

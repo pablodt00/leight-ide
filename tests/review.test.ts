@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeFindings, suggestionText } from '../src/renderer/src/review'
+import { mergeFindings, reviewNotesText, suggestionText } from '../src/renderer/src/review'
 import type { Finding } from '../src/shared/api'
 
 const f = (p: Partial<Finding> = {}): Finding => ({
@@ -38,5 +38,18 @@ describe('mergeFindings', () => {
     expect(next[0]).toMatchObject({ sentAt: 5, fresh: false })
     expect(next[1]).toMatchObject({ dismissed: true, fresh: false })
     expect(next[2]).toMatchObject({ id: 3, fresh: true, sentAt: null })
+  })
+})
+
+describe('reviewNotesText', () => {
+  it('lists every note on one line with file, line and code', () => {
+    const t = reviewNotesText([
+      { file: 'a.ts', line: 3, removed: false, code: 'x = 1', text: 'why?\nexplain' },
+      { file: 'b.ts', line: 9, removed: true, code: 'y', text: 'keep it' },
+    ])
+    expect(t).not.toMatch(/[\x00-\x1f\x7f]/) // eslint-disable-line no-control-regex
+    expect(t).toContain('2 comments')
+    expect(t).toContain('1) a.ts:3 `x = 1` - why? explain')
+    expect(t).toContain('2) b.ts:9 (removed line) `y` - keep it')
   })
 })
