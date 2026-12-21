@@ -85,7 +85,7 @@ The text and data in the screens are invented examples. The terminal area is the
 
 ### 6.3 Editor (screen 7)
 
-- File tree, tabs, syntax highlighting, save with Ctrl+S, "Show diff".
+- File tree, tabs (arrow keys, Home and End move between them), syntax highlighting that follows the theme live, save with Ctrl+S, "Show diff".
 - If a file with unsaved edits changes on disk, never overwrite: show both and let the user choose.
 
 ### 6.4 Git and commit/PR text (screen 5)
