@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import {
   commit,
   copyText,
+  createPr,
   generate,
   pull,
   push,
   refreshFormatSource,
+  refreshPr,
+  sendPrToSession,
   setAllStaged,
   setStaged,
   stagedCount,
@@ -30,6 +33,7 @@ export function GitView() {
       gitBusy: x.gitBusy,
       gitInfo: x.gitInfo,
       prLink: x.prLink,
+      hasPr: x.pr !== null,
       gitError: x.errors.git,
       formatSource: x.formatSource,
       commitCollapsed: x.collapsed.commit,
@@ -231,8 +235,25 @@ export function GitView() {
           >
             Copy
           </button>
+          {!s.hasPr && (
+            <button
+              type="button"
+              class="btn sm"
+              disabled={!!busy || !pr}
+              onClick={() => {
+                flush()
+                void createPr(pr)
+              }}
+            >
+              {busy === 'prCreate' ? 'Opening…' : 'Open PR'}
+            </button>
+          )}
+          <button type="button" class="btn sm" disabled={!!busy} onClick={() => void refreshPr()}>
+            {busy === 'prStatus' ? 'Checking…' : s.hasPr ? 'Refresh' : 'Check PR'}
+          </button>
         </div>
         {s.commitCollapsed && <Banner area="git" />}
+        <PrStatus />
         <textarea
           class="prtext mono"
           aria-label="Pull request description"
@@ -243,5 +264,56 @@ export function GitView() {
         />
       </section>
     </>
+  )
+}
+
+// CI checks and review comments of the branch's pull request, read through gh on demand.
+function PrStatus() {
+  const pr = useStore((x) => x.pr)
+  if (!pr) return null
+  const bad = pr.checks.filter((c) => c.state === 'fail').length
+  const wait = pr.checks.filter((c) => c.state === 'pending').length
+  return (
+    <div class="prstatus">
+      <div class="row">
+        <b class="trunc">
+          #{pr.number} {pr.title}
+        </b>
+        <span class="grow" />
+        <button type="button" class="btn sm" onClick={() => void window.leight.git.openPr(pr.url)}>
+          View
+        </button>
+      </div>
+      <div class="muted">
+        {pr.isDraft && 'Draft · '}
+        {pr.checks.length === 0
+          ? 'No checks'
+          : bad
+            ? `${bad} of ${pr.checks.length} checks failing`
+            : wait
+              ? `${wait} checks running`
+              : 'All checks passing'}
+        {pr.review && ` · ${pr.review.replace(/_/g, ' ').toLowerCase()}`}
+        {` · ${pr.comments.length} comment${pr.comments.length === 1 ? '' : 's'}`}
+      </div>
+      <div class="row">
+        <button
+          type="button"
+          class="btn sm"
+          disabled={!bad}
+          onClick={() => void sendPrToSession('checks')}
+        >
+          Send failing checks to session
+        </button>
+        <button
+          type="button"
+          class="btn sm"
+          disabled={!pr.comments.length}
+          onClick={() => void sendPrToSession('comments')}
+        >
+          Send comments to session
+        </button>
+      </div>
+    </div>
   )
 }

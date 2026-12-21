@@ -1,4 +1,5 @@
 // The contract between main (Node) and renderer (UI). Both sides import only types from here.
+import type { PrInfo } from './pr'
 // Main implements it in src/main/ipc.ts; preload exposes it as window.leight.
 
 export type AgentState = 'working' | 'waiting' | 'idle' | 'exited'
@@ -187,6 +188,11 @@ export interface LeightApi {
       expectedMtimeMs: number,
     ): Promise<{ ok: true; mtimeMs: number } | { ok: false; conflict: true; diskText: string }>
     show(path: string, rev: string): Promise<string> // file content at a revision, '' if absent
+  }
+  pr: {
+    // Through the GitHub CLI (gh), which holds the sign-in. null = the branch has no pull request.
+    status(sessionId: string | null): Promise<PrInfo | null>
+    create(sessionId: string | null, text: string): Promise<PrInfo> // first line = title
   }
   git: {
     status(): Promise<GitStatus>
